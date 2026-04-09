@@ -1,0 +1,391 @@
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { authRoutes } from './routes/auth'
+import { adminRoutes } from './routes/admin'
+import { enseignantRoutes } from './routes/enseignant'
+import { parentRoutes } from './routes/parent'
+import { bulletinRoutes } from './routes/bulletin'
+import { paiementRoutes } from './routes/paiement'
+
+type Bindings = {
+  DB: D1Database
+}
+
+const app = new Hono<{ Bindings: Bindings }>()
+
+app.use('/api/*', cors())
+
+// Routes API
+app.route('/api/auth', authRoutes)
+app.route('/api/admin', adminRoutes)
+app.route('/api/enseignant', enseignantRoutes)
+app.route('/api/parent', parentRoutes)
+app.route('/api/bulletin', bulletinRoutes)
+app.route('/api/paiement', paiementRoutes)
+
+// Page d'accueil
+app.get('/', (c) => {
+  return c.html(getHomePage())
+})
+
+// Dashboard
+app.get('/dashboard', (c) => {
+  return c.html(getDashboardPage())
+})
+
+// Bulletin view
+app.get('/bulletin', (c) => {
+  return c.html(getBulletinPage())
+})
+
+// Paiement page
+app.get('/paiement', (c) => {
+  return c.html(getPaiementPage())
+})
+
+function getHomePage() {
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EDAP ISP Gombe - Systeme de Gestion Scolaire</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            edap: { blue: '#1e3a5f', gold: '#f5c518', red: '#c0392b', purple: '#4a1a6b', dark: '#1a1a2e' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+    * { font-family: 'Poppins', sans-serif; }
+    .hero-bg {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    }
+    .glass { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); }
+    .card-hover { transition: all 0.3s; }
+    .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .login-modal { display: none; }
+    .login-modal.active { display: flex; }
+  </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+  <!-- Navbar -->
+  <nav class="fixed top-0 w-full z-50 glass">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <img src="/static/logo-edap.png" alt="EDAP Logo" class="w-12 h-12 rounded-full">
+        <div>
+          <h1 class="text-lg font-bold text-yellow-400">EDAP ISP GOMBE</h1>
+          <p class="text-xs text-gray-300">Institut Superieur Pedagogique</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="showLogin()" class="bg-yellow-500 hover:bg-yellow-400 text-gray-900 px-6 py-2 rounded-full font-semibold transition">
+          <i class="fas fa-sign-in-alt mr-2"></i>Connexion
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero-bg min-h-screen flex items-center pt-20">
+    <div class="max-w-7xl mx-auto px-4 grid md:grid-cols-2 gap-12 items-center">
+      <div>
+        <h2 class="text-5xl font-extrabold mb-4 leading-tight">
+          Systeme de Gestion<br>
+          <span class="text-yellow-400">Scolaire Numerique</span>
+        </h2>
+        <p class="text-gray-300 text-lg mb-8">
+          Plateforme complete pour la gestion des inscriptions, paiements, notes et bulletins de l'Ecole d'Application EDAP - ISP Gombe.
+        </p>
+        <div class="flex gap-4">
+          <button onclick="showLogin()" class="bg-yellow-500 hover:bg-yellow-400 text-gray-900 px-8 py-3 rounded-full font-bold text-lg transition">
+            <i class="fas fa-rocket mr-2"></i>Commencer
+          </button>
+          <a href="#features" class="border border-yellow-500 text-yellow-400 px-8 py-3 rounded-full font-bold text-lg hover:bg-yellow-500 hover:text-gray-900 transition">
+            En savoir plus
+          </a>
+        </div>
+      </div>
+      <div class="text-center animate-float">
+        <img src="/static/logo-edap.png" alt="EDAP Logo" class="w-64 h-64 mx-auto drop-shadow-2xl">
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="py-20 bg-gray-800">
+    <div class="max-w-7xl mx-auto px-4">
+      <h3 class="text-3xl font-bold text-center mb-4">Fonctionnalites <span class="text-yellow-400">Principales</span></h3>
+      <p class="text-gray-400 text-center mb-12 max-w-2xl mx-auto">Une solution complete pour moderniser la gestion de votre etablissement scolaire</p>
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="glass rounded-xl p-6 card-hover">
+          <div class="w-14 h-14 bg-blue-600 rounded-xl flex items-center justify-center mb-4"><i class="fas fa-user-graduate text-2xl"></i></div>
+          <h4 class="text-xl font-bold mb-2">Gestion des Eleves</h4>
+          <p class="text-gray-400">Inscriptions, suivi des dossiers, affectation aux classes et gestion complete des profils eleves.</p>
+        </div>
+        <div class="glass rounded-xl p-6 card-hover">
+          <div class="w-14 h-14 bg-green-600 rounded-xl flex items-center justify-center mb-4"><i class="fas fa-calculator text-2xl"></i></div>
+          <h4 class="text-xl font-bold mb-2">Notes & Bulletins</h4>
+          <p class="text-gray-400">Saisie des notes par periode, calcul automatique des moyennes et generation des bulletins officiels.</p>
+        </div>
+        <div class="glass rounded-xl p-6 card-hover">
+          <div class="w-14 h-14 bg-yellow-600 rounded-xl flex items-center justify-center mb-4"><i class="fas fa-credit-card text-2xl"></i></div>
+          <h4 class="text-xl font-bold mb-2">Paiements CinetPay</h4>
+          <p class="text-gray-400">Paiement securise des frais scolaires via CinetPay. Suivi en temps reel des transactions.</p>
+        </div>
+        <div class="glass rounded-xl p-6 card-hover">
+          <div class="w-14 h-14 bg-purple-600 rounded-xl flex items-center justify-center mb-4"><i class="fas fa-chalkboard-teacher text-2xl"></i></div>
+          <h4 class="text-xl font-bold mb-2">Espace Enseignant</h4>
+          <p class="text-gray-400">Interface dediee pour la saisie des notes, consultation des classes et suivi des performances.</p>
+        </div>
+        <div class="glass rounded-xl p-6 card-hover">
+          <div class="w-14 h-14 bg-red-600 rounded-xl flex items-center justify-center mb-4"><i class="fas fa-users text-2xl"></i></div>
+          <h4 class="text-xl font-bold mb-2">Espace Parent</h4>
+          <p class="text-gray-400">Consultation des notes, telechargement des bulletins et paiement des frais scolaires en ligne.</p>
+        </div>
+        <div class="glass rounded-xl p-6 card-hover">
+          <div class="w-14 h-14 bg-indigo-600 rounded-xl flex items-center justify-center mb-4"><i class="fas fa-shield-alt text-2xl"></i></div>
+          <h4 class="text-xl font-bold mb-2">Securise</h4>
+          <p class="text-gray-400">Authentification par roles, protection des donnees et acces controle pour chaque utilisateur.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="py-16 hero-bg">
+    <div class="max-w-5xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+      <div><div class="text-4xl font-extrabold text-yellow-400">3</div><div class="text-gray-400 mt-1">Roles d'acces</div></div>
+      <div><div class="text-4xl font-extrabold text-yellow-400">4</div><div class="text-gray-400 mt-1">Modeles de bulletins</div></div>
+      <div><div class="text-4xl font-extrabold text-yellow-400">7</div><div class="text-gray-400 mt-1">Periodes de notation</div></div>
+      <div><div class="text-4xl font-extrabold text-yellow-400">100%</div><div class="text-gray-400 mt-1">Automatise</div></div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-gray-900 border-t border-gray-800 py-8">
+    <div class="max-w-7xl mx-auto px-4 text-center">
+      <img src="/static/logo-edap.png" alt="Logo" class="w-16 h-16 mx-auto mb-4 rounded-full">
+      <p class="text-gray-400">EDAP - ISP Gombe | Republique Democratique du Congo</p>
+      <p class="text-gray-600 text-sm mt-2">Ministere de l'Enseignement Primaire, Secondaire et Technique</p>
+    </div>
+  </footer>
+
+  <!-- Login Modal -->
+  <div id="loginModal" class="login-modal fixed inset-0 z-50 items-center justify-center bg-black bg-opacity-70">
+    <div class="glass rounded-2xl p-8 w-full max-w-md mx-4 relative">
+      <button onclick="closeLogin()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+      <div class="text-center mb-6">
+        <img src="/static/logo-edap.png" alt="Logo" class="w-20 h-20 mx-auto mb-3 rounded-full">
+        <h3 class="text-2xl font-bold">Connexion</h3>
+        <p class="text-gray-400">Accedez a votre espace</p>
+      </div>
+      <div id="loginError" class="hidden bg-red-600 bg-opacity-20 border border-red-500 text-red-300 p-3 rounded-lg mb-4 text-sm"></div>
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="mb-4">
+          <label class="block text-sm text-gray-300 mb-1">Email</label>
+          <div class="relative">
+            <i class="fas fa-envelope absolute left-3 top-3 text-gray-500"></i>
+            <input type="email" id="loginEmail" required class="w-full bg-gray-800 border border-gray-600 rounded-lg pl-10 pr-4 py-2.5 text-white focus:border-yellow-400 focus:outline-none" placeholder="votre@email.com">
+          </div>
+        </div>
+        <div class="mb-6">
+          <label class="block text-sm text-gray-300 mb-1">Mot de passe</label>
+          <div class="relative">
+            <i class="fas fa-lock absolute left-3 top-3 text-gray-500"></i>
+            <input type="password" id="loginPassword" required class="w-full bg-gray-800 border border-gray-600 rounded-lg pl-10 pr-4 py-2.5 text-white focus:border-yellow-400 focus:outline-none" placeholder="••••••••">
+          </div>
+        </div>
+        <button type="submit" id="loginBtn" class="w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 py-3 rounded-lg font-bold text-lg transition">
+          <i class="fas fa-sign-in-alt mr-2"></i>Se connecter
+        </button>
+      </form>
+      <div class="mt-4 p-3 bg-gray-800 rounded-lg text-xs text-gray-400">
+        <p class="font-semibold text-yellow-400 mb-1">Comptes demo :</p>
+        <p>Admin: admin@edap-isp.cd / admin123</p>
+        <p>Prof: prof.mukendi@edap-isp.cd / prof123</p>
+        <p>Parent: parent.mbuyi@gmail.com / parent123</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showLogin() { document.getElementById('loginModal').classList.add('active'); }
+    function closeLogin() { document.getElementById('loginModal').classList.remove('active'); }
+    
+    async function handleLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      const errDiv = document.getElementById('loginError');
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Connexion...';
+      btn.disabled = true;
+      errDiv.classList.add('hidden');
+      
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('loginEmail').value,
+            mot_de_passe: document.getElementById('loginPassword').value
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('edap_token', data.token);
+          localStorage.setItem('edap_user', JSON.stringify(data.user));
+          window.location.href = '/dashboard';
+        } else {
+          errDiv.textContent = data.message || 'Identifiants incorrects';
+          errDiv.classList.remove('hidden');
+        }
+      } catch(err) {
+        errDiv.textContent = 'Erreur de connexion au serveur';
+        errDiv.classList.remove('hidden');
+      }
+      btn.innerHTML = '<i class="fas fa-sign-in-alt mr-2"></i>Se connecter';
+      btn.disabled = false;
+    }
+  </script>
+</body>
+</html>`
+}
+
+function getDashboardPage() {
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EDAP - Tableau de Bord</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+    * { font-family: 'Poppins', sans-serif; }
+    .sidebar { transition: width 0.3s; }
+    .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body class="bg-gray-900 text-white">
+  <div id="app" class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar w-64 bg-gray-800 border-r border-gray-700 flex flex-col fixed h-full z-40">
+      <div class="p-4 border-b border-gray-700 flex items-center gap-3">
+        <img src="/static/logo-edap.png" alt="Logo" class="w-10 h-10 rounded-full">
+        <div><h2 class="font-bold text-yellow-400 text-sm">EDAP ISP</h2><p class="text-xs text-gray-400" id="userRole"></p></div>
+      </div>
+      <nav class="flex-1 p-4" id="sidebarNav"></nav>
+      <div class="p-4 border-t border-gray-700">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center text-gray-900 font-bold text-sm" id="userAvatar"></div>
+          <div><p class="text-sm font-medium" id="userName"></p><p class="text-xs text-gray-400" id="userEmail"></p></div>
+        </div>
+        <button onclick="logout()" class="w-full bg-red-600 hover:bg-red-500 py-2 rounded-lg text-sm font-medium transition">
+          <i class="fas fa-sign-out-alt mr-2"></i>Deconnexion
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 ml-64 p-6">
+      <div id="mainContent"></div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>`
+}
+
+function getBulletinPage() {
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EDAP - Bulletin Scolaire</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Poppins', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white; }
+      .bulletin-container { box-shadow: none; margin: 0; padding: 0; }
+    }
+    .bulletin-table th, .bulletin-table td { border: 1px solid #333; padding: 2px 6px; font-size: 11px; }
+    .bulletin-table th { background: #e8e8e8; font-weight: 600; }
+    .domain-header { background: #d4d4d4; font-weight: 700; text-align: center; }
+    .subdomain-header { background: #e8e8e8; font-style: italic; text-align: center; font-size: 10px; }
+    .sous-total-row { font-weight: 700; background: #f0f0f0; }
+    .maxima-row { font-weight: 800; background: #ddd; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4">
+  <div class="max-w-4xl mx-auto">
+    <div class="no-print mb-4 flex gap-3 items-center">
+      <a href="/dashboard" class="bg-gray-700 text-white px-4 py-2 rounded-lg hover:bg-gray-600"><i class="fas fa-arrow-left mr-2"></i>Retour</a>
+      <select id="eleveSelect" class="bg-white border px-4 py-2 rounded-lg" onchange="loadBulletin()">
+        <option value="">Choisir un eleve...</option>
+      </select>
+      <button onclick="downloadPDF()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-500"><i class="fas fa-file-pdf mr-2"></i>Telecharger PDF</button>
+      <button onclick="window.print()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-500"><i class="fas fa-print mr-2"></i>Imprimer</button>
+    </div>
+    <div id="bulletinContent" class="bulletin-container bg-white p-6 shadow-lg">
+      <p class="text-center text-gray-500 py-20">Selectionnez un eleve pour afficher son bulletin</p>
+    </div>
+  </div>
+  <script src="/static/bulletin.js"></script>
+</body>
+</html>`
+}
+
+function getPaiementPage() {
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EDAP - Paiement des Frais</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+    * { font-family: 'Poppins', sans-serif; }
+    .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen p-6">
+  <div class="max-w-4xl mx-auto">
+    <div class="flex items-center gap-4 mb-8">
+      <a href="/dashboard" class="bg-gray-700 px-4 py-2 rounded-lg hover:bg-gray-600"><i class="fas fa-arrow-left"></i></a>
+      <img src="/static/logo-edap.png" alt="Logo" class="w-12 h-12 rounded-full">
+      <div>
+        <h1 class="text-2xl font-bold text-yellow-400">Paiement des Frais Scolaires</h1>
+        <p class="text-gray-400">Via CinetPay - Paiement securise</p>
+      </div>
+    </div>
+    <div id="paiementApp"></div>
+  </div>
+  <script src="https://cdn.cinetpay.com/seamless/main.js"></script>
+  <script src="/static/paiement.js"></script>
+</body>
+</html>`
+}
+
+export default app
