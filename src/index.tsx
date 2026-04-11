@@ -90,6 +90,9 @@ function getHomePage() {
         </div>
       </div>
       <div class="flex items-center gap-4">
+        <button onclick="showInscription()" class="border border-yellow-500 text-yellow-400 px-5 py-2 rounded-full font-semibold hover:bg-yellow-500 hover:text-gray-900 transition">
+          <i class="fas fa-user-plus mr-2"></i>Inscription
+        </button>
         <button onclick="showLogin()" class="bg-yellow-500 hover:bg-yellow-400 text-gray-900 px-6 py-2 rounded-full font-semibold transition">
           <i class="fas fa-sign-in-alt mr-2"></i>Connexion
         </button>
@@ -109,12 +112,12 @@ function getHomePage() {
           Plateforme complete pour la gestion des inscriptions, paiements, notes et bulletins de l'Ecole d'Application EDAP - ISP Gombe.
         </p>
         <div class="flex gap-4">
-          <button onclick="showLogin()" class="bg-yellow-500 hover:bg-yellow-400 text-gray-900 px-8 py-3 rounded-full font-bold text-lg transition">
-            <i class="fas fa-rocket mr-2"></i>Commencer
+          <button onclick="showInscription()" class="bg-yellow-500 hover:bg-yellow-400 text-gray-900 px-8 py-3 rounded-full font-bold text-lg transition">
+            <i class="fas fa-user-plus mr-2"></i>Inscrire un Eleve
           </button>
-          <a href="#features" class="border border-yellow-500 text-yellow-400 px-8 py-3 rounded-full font-bold text-lg hover:bg-yellow-500 hover:text-gray-900 transition">
-            En savoir plus
-          </a>
+          <button onclick="showLogin()" class="border border-yellow-500 text-yellow-400 px-8 py-3 rounded-full font-bold text-lg hover:bg-yellow-500 hover:text-gray-900 transition">
+            <i class="fas fa-sign-in-alt mr-2"></i>Se Connecter
+          </button>
         </div>
       </div>
       <div class="text-center animate-float">
@@ -220,10 +223,130 @@ function getHomePage() {
     </div>
   </div>
 
+  <!-- Inscription Modal -->
+  <div id="inscriptionModal" class="login-modal fixed inset-0 z-50 items-center justify-center bg-black bg-opacity-70 overflow-y-auto py-8">
+    <div class="glass rounded-2xl p-6 w-full max-w-2xl mx-4 relative my-auto">
+      <button onclick="closeInscription()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+      <div class="text-center mb-4">
+        <img src="/static/logo-edap.png" alt="Logo" class="w-16 h-16 mx-auto mb-2 rounded-full">
+        <h3 class="text-xl font-bold">Inscription d'un Eleve</h3>
+        <p class="text-gray-400 text-sm">Remplissez le formulaire pour inscrire votre enfant</p>
+      </div>
+      <div id="inscriptionError" class="hidden bg-red-600 bg-opacity-20 border border-red-500 text-red-300 p-3 rounded-lg mb-3 text-sm"></div>
+      <div id="inscriptionSuccess" class="hidden bg-green-600 bg-opacity-20 border border-green-500 text-green-300 p-4 rounded-lg mb-3 text-sm"></div>
+      <form id="inscriptionForm" onsubmit="handleInscription(event)">
+        <!-- Info Eleve -->
+        <h4 class="text-yellow-400 font-semibold mb-2 text-sm"><i class="fas fa-child mr-2"></i>Informations de l'Eleve</h4>
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <input name="eleve_nom" required placeholder="Nom de l'eleve *" class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none">
+          <input name="eleve_postnom" placeholder="Post-nom" class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none">
+          <input name="eleve_prenom" required placeholder="Prenom de l'eleve *" class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none">
+          <select name="eleve_sexe" required class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none">
+            <option value="">Sexe *</option><option value="M">Masculin</option><option value="F">Feminin</option>
+          </select>
+          <div class="relative">
+            <label class="absolute -top-2 left-2 bg-gray-800 px-1 text-xs text-gray-400">Date naissance *</label>
+            <input name="eleve_date_naissance" type="date" required class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm w-full focus:border-yellow-400 focus:outline-none">
+          </div>
+          <input name="eleve_lieu_naissance" placeholder="Lieu de naissance" class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none">
+          <select name="classe_id" id="inscriptionClasseSelect" required class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm col-span-2 focus:border-yellow-400 focus:outline-none">
+            <option value="">Classe souhaitee *</option>
+          </select>
+          <input name="eleve_adresse" placeholder="Adresse" class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm col-span-2 focus:border-yellow-400 focus:outline-none">
+        </div>
+        <!-- Info Parent/Tuteur -->
+        <h4 class="text-yellow-400 font-semibold mb-2 text-sm"><i class="fas fa-user-friends mr-2"></i>Informations du Parent / Tuteur Legal</h4>
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <input name="parent_nom" required placeholder="Nom du parent/tuteur *" class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none">
+          <input name="parent_prenom" required placeholder="Prenom du parent/tuteur *" class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none">
+          <input name="parent_email" type="email" required placeholder="Email du parent *" class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none">
+          <input name="parent_telephone" placeholder="Telephone du parent" class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none">
+        </div>
+        <p class="text-gray-500 text-xs mb-3"><i class="fas fa-info-circle mr-1"></i>Un compte parent sera cree automatiquement. Les identifiants de connexion seront affiches apres l'inscription.</p>
+        <div class="flex gap-3">
+          <button type="button" onclick="closeInscription()" class="flex-1 bg-gray-600 py-2.5 rounded-lg font-medium text-sm">Annuler</button>
+          <button type="submit" id="inscriptionBtn" class="flex-1 bg-yellow-500 text-gray-900 py-2.5 rounded-lg font-bold text-sm"><i class="fas fa-check mr-2"></i>Inscrire l'Eleve</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     function showLogin() { document.getElementById('loginModal').classList.add('active'); }
     function closeLogin() { document.getElementById('loginModal').classList.remove('active'); }
     
+    function showInscription() {
+      document.getElementById('inscriptionModal').classList.add('active');
+      document.getElementById('inscriptionSuccess').classList.add('hidden');
+      document.getElementById('inscriptionError').classList.add('hidden');
+      document.getElementById('inscriptionForm').reset();
+      loadClassesInscription();
+    }
+    function closeInscription() { document.getElementById('inscriptionModal').classList.remove('active'); }
+    
+    async function loadClassesInscription() {
+      try {
+        const res = await fetch('/api/auth/classes-disponibles');
+        const data = await res.json();
+        if (data.success) {
+          const select = document.getElementById('inscriptionClasseSelect');
+          select.innerHTML = '<option value="">Classe souhaitee *</option>' + 
+            data.classes.map(c => '<option value="' + c.id + '">' + c.nom + (c.section_nom ? ' (' + c.section_nom + ')' : '') + '</option>').join('');
+        }
+      } catch(e) {}
+    }
+    
+    async function handleInscription(ev) {
+      ev.preventDefault();
+      const btn = document.getElementById('inscriptionBtn');
+      const errDiv = document.getElementById('inscriptionError');
+      const succDiv = document.getElementById('inscriptionSuccess');
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Inscription en cours...';
+      btn.disabled = true;
+      errDiv.classList.add('hidden');
+      succDiv.classList.add('hidden');
+      
+      try {
+        const fd = new FormData(ev.target);
+        const body = Object.fromEntries(fd);
+        const res = await fetch('/api/auth/inscription', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (data.success) {
+          let html = '<div class="text-center">';
+          html += '<i class="fas fa-check-circle text-green-400 text-3xl mb-2"></i>';
+          html += '<h4 class="font-bold text-lg text-green-300">' + data.message + '</h4>';
+          html += '<p class="mt-2">Matricule: <span class="font-mono font-bold text-yellow-400">' + data.matricule + '</span></p>';
+          if (data.parent_compte.nouveau_compte) {
+            html += '<div class="mt-3 bg-gray-800 rounded-lg p-3 text-left">';
+            html += '<p class="font-semibold text-yellow-400 text-xs mb-1"><i class="fas fa-key mr-1"></i>Compte Parent cree :</p>';
+            html += '<p class="text-xs">Email: <span class="font-mono text-white">' + data.parent_compte.email + '</span></p>';
+            html += '<p class="text-xs">Mot de passe: <span class="font-mono text-white font-bold">' + data.parent_compte.mot_de_passe + '</span></p>';
+            html += '<p class="text-xs text-red-400 mt-1"><i class="fas fa-exclamation-triangle mr-1"></i>Notez bien ces identifiants !</p>';
+            html += '</div>';
+          } else {
+            html += '<p class="text-xs text-gray-400 mt-2">Le compte parent existant a ete associe.</p>';
+          }
+          html += '<button onclick="closeInscription()" class="mt-4 bg-yellow-500 text-gray-900 px-6 py-2 rounded-lg font-bold text-sm">Fermer</button>';
+          html += '</div>';
+          succDiv.innerHTML = html;
+          succDiv.classList.remove('hidden');
+          document.getElementById('inscriptionForm').style.display = 'none';
+        } else {
+          errDiv.textContent = data.message || 'Erreur lors de l\'inscription';
+          errDiv.classList.remove('hidden');
+        }
+      } catch(err) {
+        errDiv.textContent = 'Erreur de connexion au serveur';
+        errDiv.classList.remove('hidden');
+      }
+      btn.innerHTML = '<i class="fas fa-check mr-2"></i>Inscrire l\'Eleve';
+      btn.disabled = false;
+    }
+
     async function handleLogin(e) {
       e.preventDefault();
       const btn = document.getElementById('loginBtn');
