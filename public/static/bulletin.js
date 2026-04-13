@@ -1,6 +1,7 @@
 // =============================================
 // EDAP ISP GOMBE - Generation Bulletin Scolaire
-// Fidele au modele officiel RDC
+// Modele officiel RDC - EPST
+// Avec Armoiries et Drapeau de la RDC
 // =============================================
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -9,277 +10,323 @@ document.addEventListener('DOMContentLoaded', async () => {
   const eleveIdParam = urlParams.get('eleve');
   
   // Charger la liste des eleves
-  const res = await fetch('/api/bulletin/eleves');
-  const data = await res.json();
-  if (data.success) {
-    const select = document.getElementById('eleveSelect');
-    data.eleves.forEach(e => {
-      const opt = document.createElement('option');
-      opt.value = e.id;
-      opt.textContent = `${e.nom} ${e.postnom || ''} ${e.prenom} - ${e.classe_nom}`;
-      select.appendChild(opt);
-    });
-    
-    if (eleveIdParam) {
-      select.value = eleveIdParam;
-      loadBulletin();
+  try {
+    const res = await fetch('/api/bulletin/eleves');
+    const data = await res.json();
+    if (data.success) {
+      const select = document.getElementById('eleveSelect');
+      data.eleves.forEach(function(e) {
+        var opt = document.createElement('option');
+        opt.value = e.id;
+        opt.textContent = e.nom + ' ' + (e.postnom || '') + ' ' + e.prenom + ' - ' + e.classe_nom;
+        select.appendChild(opt);
+      });
+      
+      if (eleveIdParam) {
+        select.value = eleveIdParam;
+        loadBulletin();
+      }
     }
+  } catch(err) {
+    console.error('Erreur chargement eleves:', err);
   }
 });
 
 async function loadBulletin() {
-  const eleveId = document.getElementById('eleveSelect').value;
+  var eleveId = document.getElementById('eleveSelect').value;
   if (!eleveId) return;
   
-  const container = document.getElementById('bulletinContent');
+  var container = document.getElementById('bulletinContent');
   container.innerHTML = '<div class="text-center py-20"><i class="fas fa-spinner fa-spin text-3xl text-blue-600"></i><p class="mt-4 text-gray-500">Generation du bulletin...</p></div>';
   
   try {
-    const res = await fetch(`/api/bulletin/generer/${eleveId}`);
-    const data = await res.json();
+    var res = await fetch('/api/bulletin/generer/' + eleveId);
+    var data = await res.json();
     
     if (!data.success) {
-      container.innerHTML = `<p class="text-red-500 text-center py-20">${data.message}</p>`;
+      container.innerHTML = '<p class="text-red-500 text-center py-20">' + (data.message || 'Erreur') + '</p>';
       return;
     }
     
     container.innerHTML = renderBulletin(data.bulletin);
   } catch (err) {
-    container.innerHTML = '<p class="text-red-500 text-center py-20">Erreur de chargement</p>';
+    container.innerHTML = '<p class="text-red-500 text-center py-20">Erreur de chargement du bulletin</p>';
   }
 }
 
 function renderBulletin(bulletin) {
-  const e = bulletin.eleve;
-  const totaux = bulletin.totaux;
-  const domaines = bulletin.domaines;
+  var e = bulletin.eleve;
+  var totaux = bulletin.totaux;
+  var domaines = bulletin.domaines;
   
-  let rows = '';
+  var rows = '';
   
-  domaines.forEach(dom => {
-    // Entete domaine
-    rows += `<tr><td colspan="12" class="domain-header text-xs font-bold py-1">${dom.nom}</td></tr>`;
+  domaines.forEach(function(dom) {
+    // En-tete domaine
+    rows += '<tr><td colspan="12" class="domain-header">' + dom.nom + '</td></tr>';
     
-    dom.sous_domaines.forEach(sd => {
-      // Entete sous-domaine
-      rows += `<tr><td colspan="12" class="subdomain-header py-0.5">${sd.nom}</td></tr>`;
+    dom.sous_domaines.forEach(function(sd) {
+      // En-tete sous-domaine
+      rows += '<tr><td colspan="12" class="subdomain-header">' + sd.nom + '</td></tr>';
       
-      sd.cours.forEach(c => {
-        rows += `<tr>
-          <td class="px-2 py-1 text-xs">${c.nom}</td>
-          <td class="text-center text-xs font-bold">${c.max}</td>
-          <td class="text-center text-xs">${c.p1 ?? ''}</td>
-          <td class="text-center text-xs">${c.p2 ?? ''}</td>
-          <td class="text-center text-xs">${c.examS1 ?? ''}</td>
-          <td class="text-center text-xs font-bold">${c.totS1 ?? ''}</td>
-          <td class="text-center text-xs">${c.max}</td>
-          <td class="text-center text-xs">${c.p3 ?? ''}</td>
-          <td class="text-center text-xs">${c.p4 ?? ''}</td>
-          <td class="text-center text-xs">${c.examS2 ?? ''}</td>
-          <td class="text-center text-xs font-bold">${c.totS2 ?? ''}</td>
-          <td class="text-center text-xs font-bold">${c.tg ?? ''}</td>
-        </tr>`;
+      sd.cours.forEach(function(c) {
+        rows += '<tr>';
+        rows += '<td class="branch-cell">' + c.nom + '</td>';
+        rows += '<td class="note-cell bold">' + c.max + '</td>';
+        rows += '<td class="note-cell">' + (c.p1 != null ? c.p1 : '') + '</td>';
+        rows += '<td class="note-cell">' + (c.p2 != null ? c.p2 : '') + '</td>';
+        rows += '<td class="note-cell">' + (c.examS1 != null ? c.examS1 : '') + '</td>';
+        rows += '<td class="note-cell bold">' + (c.totS1 != null ? c.totS1 : '') + '</td>';
+        rows += '<td class="note-cell bold">' + c.max + '</td>';
+        rows += '<td class="note-cell">' + (c.p3 != null ? c.p3 : '') + '</td>';
+        rows += '<td class="note-cell">' + (c.p4 != null ? c.p4 : '') + '</td>';
+        rows += '<td class="note-cell">' + (c.examS2 != null ? c.examS2 : '') + '</td>';
+        rows += '<td class="note-cell bold">' + (c.totS2 != null ? c.totS2 : '') + '</td>';
+        rows += '<td class="note-cell bold tg-cell">' + (c.tg != null ? c.tg : '') + '</td>';
+        rows += '</tr>';
       });
       
       // Sous-total
-      const st = sd.sousTotal;
-      rows += `<tr class="sous-total-row">
-        <td class="px-2 py-1 text-xs font-bold">Sous-total</td>
-        <td class="text-center text-xs font-bold">${st.max}</td>
-        <td class="text-center text-xs">${st.p1}</td>
-        <td class="text-center text-xs">${st.p2}</td>
-        <td class="text-center text-xs">${st.examS1}</td>
-        <td class="text-center text-xs font-bold">${st.totS1}</td>
-        <td class="text-center text-xs font-bold">${st.max}</td>
-        <td class="text-center text-xs">${st.p3}</td>
-        <td class="text-center text-xs">${st.p4}</td>
-        <td class="text-center text-xs">${st.examS2}</td>
-        <td class="text-center text-xs font-bold">${st.totS2}</td>
-        <td class="text-center text-xs font-bold">${st.tg}</td>
-      </tr>`;
+      var st = sd.sousTotal;
+      rows += '<tr class="sous-total-row">';
+      rows += '<td class="branch-cell bold">S/Total ' + sd.nom + '</td>';
+      rows += '<td class="note-cell bold">' + st.max + '</td>';
+      rows += '<td class="note-cell">' + st.p1 + '</td>';
+      rows += '<td class="note-cell">' + st.p2 + '</td>';
+      rows += '<td class="note-cell">' + st.examS1 + '</td>';
+      rows += '<td class="note-cell bold">' + st.totS1 + '</td>';
+      rows += '<td class="note-cell bold">' + st.max + '</td>';
+      rows += '<td class="note-cell">' + st.p3 + '</td>';
+      rows += '<td class="note-cell">' + st.p4 + '</td>';
+      rows += '<td class="note-cell">' + st.examS2 + '</td>';
+      rows += '<td class="note-cell bold">' + st.totS2 + '</td>';
+      rows += '<td class="note-cell bold tg-cell">' + st.tg + '</td>';
+      rows += '</tr>';
     });
   });
   
-  return `
-    <div id="bulletinPDF" style="background: white; color: black; padding: 20px; font-family: 'Times New Roman', serif; max-width: 800px; margin: 0 auto;">
-      
-      <!-- EN-TETE OFFICIEL RDC -->
-      <div style="display: flex; align-items: center; margin-bottom: 10px; border: 2px solid #003087;">
-        <div style="padding: 8px;">
-          <img src="/static/logo-edap.png" alt="Drapeau RDC" style="width: 60px; height: 40px; object-fit: contain;">
-        </div>
-        <div style="flex: 1; text-align: center; padding: 8px; background: #003087; color: white;">
-          <p style="font-weight: bold; font-size: 13px; margin: 0;">REPUBLIQUE DEMOCRATIQUE DU CONGO</p>
-          <p style="font-weight: bold; font-size: 11px; margin: 0;">MINISTERE DE L'ENSEIGNEMENT PRIMAIRE, SECONDAIRE ET TECHNIQUE</p>
-        </div>
-        <div style="padding: 8px;">
-          <img src="/static/logo-edap.png" alt="Armoiries" style="width: 50px; height: 50px; object-fit: contain;">
-        </div>
-      </div>
-      
-      <!-- INFO ELEVE -->
-      <div style="border: 1px solid #333; padding: 8px; margin-bottom: 8px; font-size: 11px;">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
-          <div><b>N° ID:</b> .........................</div>
-          <div><b>ELEVE:</b> ${e.nom} ${e.postnom || ''} ${e.prenom}</div>
-          <div><b>PROVINCE:</b> Kinshasa</div>
-          <div><b>NE(E) A:</b> ${e.lieu_naissance || '...'}</div>
-          <div><b>VILLE:</b> Kinshasa</div>
-          <div><b>SEXE:</b> ${e.sexe === 'M' ? 'Masculin' : 'Feminin'}</div>
-          <div><b>COMMUNE:</b> Gombe</div>
-          <div><b>LE:</b> ${e.date_naissance || '...'}</div>
-          <div><b>ECOLE:</b> EDAP - ISP Gombe</div>
-          <div><b>CLASSE:</b> ${e.classe_nom}</div>
-          <div><b>CODE:</b> ................</div>
-          <div><b>N° PERM.:</b> ${e.numero_permanent || '...'}</div>
-        </div>
-      </div>
-      
-      <!-- TITRE BULLETIN -->
-      <div style="text-align: center; font-weight: bold; font-size: 12px; margin: 8px 0; padding: 4px; background: #e0e0e0; border: 1px solid #333;">
-        BULLETIN DE LA ${e.niveau || '1ere'} ANNEE ${(e.section_nom || 'DES HUMANITES SCIENTIFIQUES').toUpperCase()} &nbsp;&nbsp; ANNEE SCOLAIRE ${e.annee_scolaire || '2025-2026'}
-      </div>
-      
-      <!-- TABLEAU DES NOTES -->
-      <table class="bulletin-table" style="width: 100%; border-collapse: collapse; font-size: 10px;">
-        <thead>
-          <tr style="background: #d0d0d0;">
-            <th rowspan="3" style="width: 22%; text-align: left; padding: 3px;">BRANCHES</th>
-            <th rowspan="3" style="width: 5%;">MAX</th>
-            <th colspan="3" style="border-bottom: 1px solid #333;">PREMIER SEMESTRE</th>
-            <th rowspan="3" style="width: 6%;">TOT.</th>
-            <th rowspan="3" style="width: 5%;">MAX</th>
-            <th colspan="3" style="border-bottom: 1px solid #333;">SECOND SEMESTRE</th>
-            <th rowspan="3" style="width: 6%;">TOT.</th>
-            <th rowspan="3" style="width: 6%;">T.G.</th>
-          </tr>
-          <tr style="background: #d0d0d0;">
-            <th colspan="2" style="border-bottom: 1px solid #333; font-size: 9px;">TRAV. JOURN.</th>
-            <th rowspan="2" style="font-size: 9px;">EXAM</th>
-            <th colspan="2" style="border-bottom: 1px solid #333; font-size: 9px;">TRAV. JOURN.</th>
-            <th rowspan="2" style="font-size: 9px;">EXAM</th>
-          </tr>
-          <tr style="background: #d0d0d0;">
-            <th style="font-size: 8px;">1e P</th>
-            <th style="font-size: 8px;">2e P</th>
-            <th style="font-size: 8px;">3e P</th>
-            <th style="font-size: 8px;">4e P</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows}
-          
-          <!-- MAXIMA GENERAUX -->
-          <tr class="maxima-row">
-            <td class="px-2 py-1 text-xs font-bold">MAXIMA GENERAUX</td>
-            <td class="text-center text-xs font-bold">${totaux.max}</td>
-            <td class="text-center text-xs"></td>
-            <td class="text-center text-xs"></td>
-            <td class="text-center text-xs"></td>
-            <td class="text-center text-xs font-bold">${totaux.maxTotSemestre / 2}</td>
-            <td class="text-center text-xs font-bold">${totaux.max}</td>
-            <td class="text-center text-xs"></td>
-            <td class="text-center text-xs"></td>
-            <td class="text-center text-xs"></td>
-            <td class="text-center text-xs font-bold">${totaux.maxTotSemestre / 2}</td>
-            <td class="text-center text-xs font-bold">${totaux.maxTG}</td>
-          </tr>
-          
-          <!-- TOTAUX -->
-          <tr style="background: #f5f5f5; font-weight: bold;">
-            <td class="px-2 py-1 text-xs">TOTAUX</td>
-            <td class="text-center text-xs"></td>
-            <td class="text-center text-xs">${totaux.p1}</td>
-            <td class="text-center text-xs">${totaux.p2}</td>
-            <td class="text-center text-xs">${totaux.examS1}</td>
-            <td class="text-center text-xs font-bold">${totaux.totS1}</td>
-            <td class="text-center text-xs"></td>
-            <td class="text-center text-xs">${totaux.p3}</td>
-            <td class="text-center text-xs">${totaux.p4}</td>
-            <td class="text-center text-xs">${totaux.examS2}</td>
-            <td class="text-center text-xs font-bold">${totaux.totS2}</td>
-            <td class="text-center text-xs font-bold">${totaux.tg}</td>
-          </tr>
-          
-          <!-- POURCENTAGE -->
-          <tr>
-            <td class="px-2 py-1 text-xs font-bold">POURCENTAGE</td>
-            <td colspan="11" class="text-center text-xs font-bold">${totaux.pourcentage}%</td>
-          </tr>
-          
-          <!-- PLACE -->
-          <tr>
-            <td class="px-2 py-1 text-xs font-bold">PLACE/NBRE D'ELEVES</td>
-            <td colspan="11" class="text-center text-xs">... / ${bulletin.nb_eleves}</td>
-          </tr>
-          
-          <!-- APPLICATION -->
-          <tr>
-            <td class="px-2 py-1 text-xs font-bold">APPLICATION</td>
-            <td colspan="11" class="text-xs px-2"></td>
-          </tr>
-          
-          <!-- CONDUITE -->
-          <tr>
-            <td class="px-2 py-1 text-xs font-bold">CONDUITE</td>
-            <td colspan="11" class="text-xs px-2"></td>
-          </tr>
-          
-          <!-- SIGNATURE -->
-          <tr>
-            <td class="px-2 py-1 text-xs font-bold">SIGNATURE DU RESPONSABLE</td>
-            <td colspan="7"></td>
-            <td colspan="4" class="text-xs text-right px-2" style="vertical-align: top;">
-              <span style="display:inline-block; border: 1px solid #ccc; padding: 2px 8px; margin: 2px; font-size: 9px;">
-                ${parseFloat(totaux.pourcentage) >= 50 ? '<b>&#x2713; PASSE (1)</b>' : 'PASSE (1)'}
-              </span><br>
-              <span style="display:inline-block; border: 1px solid #ccc; padding: 2px 8px; margin: 2px; font-size: 9px;">
-                ${parseFloat(totaux.pourcentage) < 50 ? '<b>&#x2713; DOUBLE (1)</b>' : 'DOUBLE (1)'}
-              </span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      
-      <!-- PIED DE PAGE -->
-      <div style="margin-top: 15px; font-size: 10px; border-top: 1px solid #333; padding-top: 10px;">
-        <p>- L'eleve ne pourra passer dans la classe superieure s'il n'a subi avec succes un examen de repechage en .............................. (1)</p>
-        <p style="margin-top: 8px;">- L'eleve passe dans la classe superieure (1)</p>
-        <p>- L'eleve double sa classe (1)</p>
-        
-        <div style="display: flex; justify-content: space-between; margin-top: 20px;">
-          <div style="text-align: center;">
-            <p><b>Signature de l'eleve</b></p>
-            <div style="width: 150px; border-bottom: 1px solid #333; height: 40px;"></div>
-          </div>
-          <div style="text-align: center;">
-            <p><b>Sceau de l'ecole</b></p>
-            <div style="width: 80px; height: 80px; border: 1px dashed #999; border-radius: 50%; margin: 0 auto;"></div>
-          </div>
-          <div style="text-align: center;">
-            <p><b>Le Chef d'Etablissement</b></p>
-            <p style="margin-top: 5px;">Noms et Signature</p>
-            <div style="width: 150px; border-bottom: 1px solid #333; height: 30px;"></div>
-          </div>
-        </div>
-        
-        <p style="margin-top: 15px; font-size: 9px;">(1) Biffer la mention inutile</p>
-        <p style="font-size: 9px; font-style: italic;"><b>Note importante:</b> Le Bulletin est sans valeur s'il est rature ou surcharge.</p>
-        <p style="text-align: right; font-size: 9px; margin-top: 5px;">IGE/P.S./010</p>
-      </div>
-    </div>`;
+  var pourcentage = parseFloat(totaux.pourcentage) || 0;
+  var passe = pourcentage >= 50;
+  
+  var html = '';
+  
+  // ======== CONTENEUR PRINCIPAL ========
+  html += '<div id="bulletinPDF" class="bulletin-paper">';
+  
+  // ======== EN-TETE OFFICIEL RDC ========
+  html += '<div class="bulletin-header-official">';
+  
+  // Ligne 1: Drapeau + Republique + Armoiries
+  html += '<div class="header-top">';
+  html += '<div class="header-flag"><img src="/static/drapeau-rdc.png" alt="Drapeau RDC"></div>';
+  html += '<div class="header-title-block">';
+  html += '<p class="header-country">REPUBLIQUE DEMOCRATIQUE DU CONGO</p>';
+  html += '<div class="header-divider"></div>';
+  html += '<p class="header-ministry">MINISTERE DE L\'ENSEIGNEMENT PRIMAIRE,</p>';
+  html += '<p class="header-ministry">SECONDAIRE ET TECHNIQUE</p>';
+  html += '</div>';
+  html += '<div class="header-arms"><img src="/static/armoiries-rdc.png" alt="Armoiries RDC"></div>';
+  html += '</div>';
+  
+  // Ligne 2: Direction Provinciale
+  html += '<div class="header-direction">';
+  html += '<p>DIRECTION PROVINCIALE DE KINSHASA</p>';
+  html += '<p>SOUS-DIVISION: GOMBE</p>';
+  html += '</div>';
+  
+  // Ligne 3: Ecole
+  html += '<div class="header-school">';
+  html += '<p class="school-name">ECOLE D\'APPLICATION PEDAGOGIQUE - ISP GOMBE</p>';
+  html += '<p class="school-type">ECOLE D\'APPLICATION</p>';
+  html += '</div>';
+  
+  html += '</div>'; // fin header-official
+  
+  // ======== INFOS ELEVE ========
+  html += '<div class="eleve-info-box">';
+  html += '<div class="eleve-info-grid">';
+  html += '<div class="info-row"><span class="info-label">N\u00B0 ID.:</span> <span class="info-dots">.........................</span></div>';
+  html += '<div class="info-row"><span class="info-label">ELEVE:</span> <span class="info-value">' + e.nom + ' ' + (e.postnom || '') + ' ' + e.prenom + '</span></div>';
+  html += '<div class="info-row"><span class="info-label">PROVINCE:</span> <span class="info-value">Kinshasa</span></div>';
+  html += '<div class="info-row"><span class="info-label">NE(E) A:</span> <span class="info-value">' + (e.lieu_naissance || '...') + '</span></div>';
+  html += '<div class="info-row"><span class="info-label">VILLE:</span> <span class="info-value">Kinshasa</span></div>';
+  html += '<div class="info-row"><span class="info-label">SEXE:</span> <span class="info-value">' + (e.sexe === 'M' ? 'Masculin' : 'Feminin') + '</span></div>';
+  html += '<div class="info-row"><span class="info-label">COMMUNE:</span> <span class="info-value">Gombe</span></div>';
+  html += '<div class="info-row"><span class="info-label">LE:</span> <span class="info-value">' + (e.date_naissance || '...') + '</span></div>';
+  html += '<div class="info-row"><span class="info-label">ECOLE:</span> <span class="info-value">EDAP - ISP Gombe</span></div>';
+  html += '<div class="info-row"><span class="info-label">CLASSE:</span> <span class="info-value">' + e.classe_nom + '</span></div>';
+  html += '<div class="info-row"><span class="info-label">CODE:</span> <span class="info-dots">................</span></div>';
+  html += '<div class="info-row"><span class="info-label">N\u00B0 PERM.:</span> <span class="info-value">' + (e.numero_permanent || '...') + '</span></div>';
+  html += '</div>';
+  html += '</div>';
+  
+  // ======== TITRE BULLETIN ========
+  html += '<div class="bulletin-title-bar">';
+  html += 'BULLETIN DE LA ' + (e.niveau || '1ere') + ' ANNEE ';
+  html += ((e.section_nom || 'DES HUMANITES SCIENTIFIQUES')).toUpperCase();
+  html += ' &mdash; ANNEE SCOLAIRE ' + (e.annee_scolaire || '2025-2026');
+  html += '</div>';
+  
+  // ======== TABLEAU DES NOTES ========
+  html += '<table class="bulletin-table">';
+  html += '<thead>';
+  
+  // Ligne 1 de l'en-tete
+  html += '<tr class="header-row">';
+  html += '<th rowspan="3" class="th-branches">BRANCHES</th>';
+  html += '<th rowspan="3" class="th-max">MAX</th>';
+  html += '<th colspan="3" class="th-semester">PREMIER SEMESTRE</th>';
+  html += '<th rowspan="3" class="th-tot">TOT.</th>';
+  html += '<th rowspan="3" class="th-max">MAX</th>';
+  html += '<th colspan="3" class="th-semester">SECOND SEMESTRE</th>';
+  html += '<th rowspan="3" class="th-tot">TOT.</th>';
+  html += '<th rowspan="3" class="th-tg">T.G.</th>';
+  html += '</tr>';
+  
+  // Ligne 2 de l'en-tete
+  html += '<tr class="header-row">';
+  html += '<th colspan="2" class="th-sub">TRAV. JOURN.</th>';
+  html += '<th rowspan="2" class="th-sub">EXAM</th>';
+  html += '<th colspan="2" class="th-sub">TRAV. JOURN.</th>';
+  html += '<th rowspan="2" class="th-sub">EXAM</th>';
+  html += '</tr>';
+  
+  // Ligne 3 de l'en-tete
+  html += '<tr class="header-row">';
+  html += '<th class="th-period">1<sup>e</sup> P</th>';
+  html += '<th class="th-period">2<sup>e</sup> P</th>';
+  html += '<th class="th-period">3<sup>e</sup> P</th>';
+  html += '<th class="th-period">4<sup>e</sup> P</th>';
+  html += '</tr>';
+  
+  html += '</thead>';
+  html += '<tbody>';
+  html += rows;
+  
+  // MAXIMA GENERAUX
+  html += '<tr class="maxima-row">';
+  html += '<td class="branch-cell bold">MAXIMA GENERAUX</td>';
+  html += '<td class="note-cell bold">' + totaux.max + '</td>';
+  html += '<td class="note-cell"></td>';
+  html += '<td class="note-cell"></td>';
+  html += '<td class="note-cell"></td>';
+  html += '<td class="note-cell bold">' + (totaux.maxTotSemestre / 2) + '</td>';
+  html += '<td class="note-cell bold">' + totaux.max + '</td>';
+  html += '<td class="note-cell"></td>';
+  html += '<td class="note-cell"></td>';
+  html += '<td class="note-cell"></td>';
+  html += '<td class="note-cell bold">' + (totaux.maxTotSemestre / 2) + '</td>';
+  html += '<td class="note-cell bold tg-cell">' + totaux.maxTG + '</td>';
+  html += '</tr>';
+  
+  // TOTAUX
+  html += '<tr class="totaux-row">';
+  html += '<td class="branch-cell bold">TOTAUX</td>';
+  html += '<td class="note-cell"></td>';
+  html += '<td class="note-cell bold">' + totaux.p1 + '</td>';
+  html += '<td class="note-cell bold">' + totaux.p2 + '</td>';
+  html += '<td class="note-cell bold">' + totaux.examS1 + '</td>';
+  html += '<td class="note-cell bold highlight">' + totaux.totS1 + '</td>';
+  html += '<td class="note-cell"></td>';
+  html += '<td class="note-cell bold">' + totaux.p3 + '</td>';
+  html += '<td class="note-cell bold">' + totaux.p4 + '</td>';
+  html += '<td class="note-cell bold">' + totaux.examS2 + '</td>';
+  html += '<td class="note-cell bold highlight">' + totaux.totS2 + '</td>';
+  html += '<td class="note-cell bold tg-cell highlight">' + totaux.tg + '</td>';
+  html += '</tr>';
+  
+  // POURCENTAGE
+  html += '<tr class="pourcentage-row">';
+  html += '<td class="branch-cell bold">POURCENTAGE</td>';
+  html += '<td colspan="11" class="note-cell bold highlight" style="text-align:center; font-size:12px;">' + pourcentage.toFixed(1) + '%</td>';
+  html += '</tr>';
+  
+  // PLACE
+  html += '<tr>';
+  html += '<td class="branch-cell bold">PLACE / NBRE D\'ELEVES</td>';
+  html += '<td colspan="11" class="note-cell" style="text-align:center;">....... / ' + bulletin.nb_eleves + '</td>';
+  html += '</tr>';
+  
+  // APPLICATION
+  html += '<tr>';
+  html += '<td class="branch-cell bold">APPLICATION</td>';
+  html += '<td colspan="11" class="note-cell"></td>';
+  html += '</tr>';
+  
+  // CONDUITE
+  html += '<tr>';
+  html += '<td class="branch-cell bold">CONDUITE</td>';
+  html += '<td colspan="11" class="note-cell"></td>';
+  html += '</tr>';
+  
+  // SIGNATURE DU RESPONSABLE + DECISION
+  html += '<tr>';
+  html += '<td class="branch-cell bold">SIGNATURE DU RESPONSABLE</td>';
+  html += '<td colspan="7" class="note-cell" style="height:35px;"></td>';
+  html += '<td colspan="4" class="note-cell" style="vertical-align:top; padding:4px;">';
+  html += '<div class="decision-box">';
+  html += '<span class="decision-option ' + (passe ? 'decision-checked' : '') + '">' + (passe ? '&#x2714; ' : '') + 'PASSE (1)</span>';
+  html += '<span class="decision-option ' + (!passe ? 'decision-checked' : '') + '">' + (!passe ? '&#x2714; ' : '') + 'DOUBLE (1)</span>';
+  html += '</div>';
+  html += '</td>';
+  html += '</tr>';
+  
+  html += '</tbody>';
+  html += '</table>';
+  
+  // ======== PIED DE PAGE ========
+  html += '<div class="bulletin-footer">';
+  
+  html += '<div class="footer-notes">';
+  html += '<p>- L\'eleve ne pourra passer dans la classe superieure s\'il n\'a subi avec succes un examen de repechage en .............................. (1)</p>';
+  html += '<p>- L\'eleve passe dans la classe superieure (1)</p>';
+  html += '<p>- L\'eleve double sa classe (1)</p>';
+  html += '</div>';
+  
+  html += '<div class="footer-signatures">';
+  html += '<div class="signature-block">';
+  html += '<p class="signature-title">Signature de l\'eleve</p>';
+  html += '<div class="signature-line"></div>';
+  html += '</div>';
+  html += '<div class="signature-block">';
+  html += '<p class="signature-title">Sceau de l\'ecole</p>';
+  html += '<div class="seal-circle"></div>';
+  html += '</div>';
+  html += '<div class="signature-block">';
+  html += '<p class="signature-title">Le Chef d\'Etablissement</p>';
+  html += '<p class="signature-subtitle">Noms et Signature</p>';
+  html += '<div class="signature-line"></div>';
+  html += '</div>';
+  html += '</div>';
+  
+  html += '<p class="footer-mention">(1) Biffer la mention inutile</p>';
+  html += '<p class="footer-note"><b>Note importante:</b> Le Bulletin est sans valeur s\'il est rature ou surcharge.</p>';
+  html += '<p class="footer-ref">IGE/P.S./010</p>';
+  
+  html += '</div>'; // fin footer
+  
+  html += '</div>'; // fin bulletinPDF
+  
+  return html;
 }
 
 function downloadPDF() {
-  const element = document.getElementById('bulletinPDF');
-  if (!element) { alert('Veuillez d\'abord generer un bulletin'); return; }
+  var element = document.getElementById('bulletinPDF');
+  if (!element) {
+    alert('Veuillez d\'abord generer un bulletin');
+    return;
+  }
   
-  const opt = {
-    margin: 5,
-    filename: 'bulletin_scolaire_edap.pdf',
+  var eleveSelect = document.getElementById('eleveSelect');
+  var eleveName = eleveSelect.options[eleveSelect.selectedIndex].text || 'eleve';
+  
+  var opt = {
+    margin: [5, 5, 5, 5],
+    filename: 'bulletin_' + eleveName.replace(/[^a-zA-Z0-9]/g, '_') + '.pdf',
     image: { type: 'jpeg', quality: 0.98 },
     html2pdf: { scrollX: 0, scrollY: 0 },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { mode: 'avoid-all' }
   };
   
   html2pdf().set(opt).from(element).save();

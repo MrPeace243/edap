@@ -507,26 +507,129 @@ function getBulletinPage() {
     body { font-family: 'Poppins', sans-serif; }
     @media print {
       .no-print { display: none !important; }
-      body { background: white; }
+      body { background: white !important; margin: 0; padding: 0; }
       .bulletin-container { box-shadow: none; margin: 0; padding: 0; }
+      .bulletin-paper { box-shadow: none !important; }
     }
-    .bulletin-table th, .bulletin-table td { border: 1px solid #333; padding: 2px 6px; font-size: 11px; }
-    .bulletin-table th { background: #e8e8e8; font-weight: 600; }
-    .domain-header { background: #d4d4d4; font-weight: 700; text-align: center; }
-    .subdomain-header { background: #e8e8e8; font-style: italic; text-align: center; font-size: 10px; }
-    .sous-total-row { font-weight: 700; background: #f0f0f0; }
-    .maxima-row { font-weight: 800; background: #ddd; }
+
+    /* === BULLETIN PAPER === */
+    .bulletin-paper {
+      background: white; color: #111; padding: 20px 24px; font-family: 'Times New Roman', 'Georgia', serif;
+      max-width: 800px; margin: 0 auto; box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+    }
+
+    /* === EN-TETE OFFICIEL === */
+    .bulletin-header-official { margin-bottom: 10px; }
+    .header-top {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      border: 2px solid #003580; padding: 8px 12px; background: linear-gradient(to bottom, #f8f9fa, #e9ecef);
+    }
+    .header-flag img { width: 72px; height: 48px; object-fit: contain; border: 1px solid #ccc; }
+    .header-arms img { width: 60px; height: 60px; object-fit: contain; }
+    .header-title-block { flex: 1; text-align: center; }
+    .header-country {
+      font-weight: 800; font-size: 14px; letter-spacing: 1.5px; color: #003580;
+      text-transform: uppercase; margin: 0; line-height: 1.3;
+    }
+    .header-divider { height: 2px; background: #c0392b; margin: 3px auto; width: 60%; }
+    .header-ministry { font-weight: 600; font-size: 10.5px; margin: 0; color: #333; line-height: 1.3; }
+
+    .header-direction {
+      text-align: center; font-size: 10px; font-weight: 600; padding: 4px;
+      border: 1px solid #003580; border-top: none; background: #f0f4f8; color: #222;
+    }
+    .header-direction p { margin: 0; line-height: 1.4; }
+
+    .header-school {
+      text-align: center; padding: 6px; margin-top: 4px;
+      border: 2px solid #003580; background: #003580; color: white;
+    }
+    .school-name { font-weight: 800; font-size: 13px; margin: 0; letter-spacing: 0.5px; }
+    .school-type { font-size: 10px; margin: 0; opacity: 0.9; }
+
+    /* === INFO ELEVE === */
+    .eleve-info-box {
+      border: 1px solid #444; padding: 8px 10px; margin: 8px 0; font-size: 10.5px;
+    }
+    .eleve-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+    .info-row { line-height: 1.5; }
+    .info-label { font-weight: 700; }
+    .info-value { }
+    .info-dots { color: #999; }
+
+    /* === TITRE BULLETIN === */
+    .bulletin-title-bar {
+      text-align: center; font-weight: 800; font-size: 11.5px; margin: 8px 0;
+      padding: 5px 8px; background: #e8e8e8; border: 1px solid #444;
+      letter-spacing: 0.5px; color: #111;
+    }
+
+    /* === TABLEAU DES NOTES === */
+    .bulletin-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    .bulletin-table th, .bulletin-table td { border: 1px solid #444; padding: 2px 4px; }
+    .bulletin-table th { background: #d6d6d6; font-weight: 700; text-align: center; color: #111; }
+
+    .header-row th { font-size: 9px; }
+    .th-branches { width: 22%; text-align: left; padding-left: 5px !important; }
+    .th-max { width: 5%; }
+    .th-semester { border-bottom: 1px solid #444; }
+    .th-sub { font-size: 8px !important; border-bottom: 1px solid #444; }
+    .th-tot { width: 6%; }
+    .th-tg { width: 6%; background: #c8d8e8 !important; }
+    .th-period { font-size: 7.5px !important; }
+
+    .branch-cell { padding: 2px 5px; font-size: 10px; }
+    .note-cell { text-align: center; font-size: 10px; }
+    .bold { font-weight: 700; }
+    .highlight { background: #fffde0; }
+    .tg-cell { background: #e8f0f8; }
+
+    .domain-header {
+      background: #b8c8d8; font-weight: 800; text-align: center; font-size: 10px;
+      padding: 3px; color: #003580; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .subdomain-header {
+      background: #e0e8f0; font-style: italic; text-align: center; font-size: 9px;
+      padding: 2px; color: #333;
+    }
+    .sous-total-row td { font-weight: 700; background: #f0f0f0; }
+    .maxima-row td { font-weight: 800; background: #ddd; }
+    .totaux-row td { font-weight: 700; background: #f5f5dc; }
+    .pourcentage-row td { font-weight: 800; background: #fef9e7; }
+
+    /* === DECISION === */
+    .decision-box { text-align: center; }
+    .decision-option {
+      display: inline-block; border: 1px solid #aaa; padding: 1px 6px; margin: 1px;
+      font-size: 8px; border-radius: 2px; background: #fafafa;
+    }
+    .decision-checked { font-weight: 800; background: #e8f5e9; border-color: #4caf50; color: #2e7d32; }
+
+    /* === PIED DE PAGE === */
+    .bulletin-footer { margin-top: 12px; font-size: 9.5px; border-top: 2px solid #003580; padding-top: 10px; }
+    .footer-notes p { margin: 2px 0; line-height: 1.5; }
+    .footer-signatures { display: flex; justify-content: space-between; margin-top: 20px; }
+    .signature-block { text-align: center; }
+    .signature-title { font-weight: 700; margin: 0 0 4px; font-size: 10px; }
+    .signature-subtitle { font-size: 9px; margin: 2px 0; }
+    .signature-line { width: 140px; border-bottom: 1px solid #333; height: 35px; margin: 0 auto; }
+    .seal-circle { width: 70px; height: 70px; border: 2px dashed #999; border-radius: 50%; margin: 4px auto; }
+    .footer-mention { margin-top: 12px; font-size: 8.5px; font-style: italic; }
+    .footer-note { font-size: 8.5px; font-style: italic; margin-top: 2px; }
+    .footer-ref { text-align: right; font-size: 8.5px; margin-top: 4px; font-weight: 600; }
   </style>
 </head>
 <body class="bg-gray-100 min-h-screen p-4">
   <div class="max-w-4xl mx-auto">
-    <div class="no-print mb-4 flex gap-3 items-center">
-      <a href="/dashboard" class="bg-gray-700 text-white px-4 py-2 rounded-lg hover:bg-gray-600"><i class="fas fa-arrow-left mr-2"></i>Retour</a>
-      <select id="eleveSelect" class="bg-white border px-4 py-2 rounded-lg" onchange="loadBulletin()">
+    <div class="no-print mb-4 flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
+      <a href="/dashboard" class="bg-gray-700 text-white px-4 py-2 rounded-lg hover:bg-gray-600 text-sm text-center"><i class="fas fa-arrow-left mr-2"></i>Retour</a>
+      <select id="eleveSelect" class="bg-white border px-3 py-2 rounded-lg flex-1 text-sm" onchange="loadBulletin()">
         <option value="">Choisir un eleve...</option>
       </select>
-      <button onclick="downloadPDF()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-500"><i class="fas fa-file-pdf mr-2"></i>Telecharger PDF</button>
-      <button onclick="window.print()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-500"><i class="fas fa-print mr-2"></i>Imprimer</button>
+      <div class="flex gap-2">
+        <button onclick="downloadPDF()" class="flex-1 sm:flex-none bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-500 text-sm"><i class="fas fa-file-pdf mr-1"></i>PDF</button>
+        <button onclick="window.print()" class="flex-1 sm:flex-none bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-500 text-sm"><i class="fas fa-print mr-1"></i>Imprimer</button>
+      </div>
     </div>
     <div id="bulletinContent" class="bulletin-container bg-white p-6 shadow-lg">
       <p class="text-center text-gray-500 py-20">Selectionnez un eleve pour afficher son bulletin</p>
