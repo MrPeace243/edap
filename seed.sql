@@ -100,12 +100,12 @@ INSERT OR IGNORE INTO eleves (id, matricule, nom, postnom, prenom, sexe, date_na
 
 -- Types de frais
 INSERT OR IGNORE INTO types_frais (id, nom, montant, devise, description, annee_scolaire_id, obligatoire) VALUES
-  (1, 'Frais d''inscription', 50, 'USD', 'Frais d''inscription annuels', 1, 1),
-  (2, 'Minerval 1er trimestre', 100, 'USD', 'Minerval premier trimestre', 1, 1),
-  (3, 'Minerval 2eme trimestre', 100, 'USD', 'Minerval deuxieme trimestre', 1, 1),
-  (4, 'Minerval 3eme trimestre', 100, 'USD', 'Minerval troisieme trimestre', 1, 1),
-  (5, 'Frais d''examen', 30, 'USD', 'Frais d''examen de fin d''annee', 1, 1),
-  (6, 'Frais de bulletin', 10, 'USD', 'Frais d''impression du bulletin', 1, 0);
+  (1, 'Frais d''inscription', 140000, 'CDF', 'Frais d''inscription annuels', 1, 1),
+  (2, 'Minerval 1er trimestre', 280000, 'CDF', 'Minerval premier trimestre', 1, 1),
+  (3, 'Minerval 2eme trimestre', 280000, 'CDF', 'Minerval deuxieme trimestre', 1, 1),
+  (4, 'Minerval 3eme trimestre', 280000, 'CDF', 'Minerval troisieme trimestre', 1, 1),
+  (5, 'Frais d''examen', 84000, 'CDF', 'Frais d''examen de fin d''annee', 1, 1),
+  (6, 'Frais de bulletin', 28000, 'CDF', 'Frais d''impression du bulletin', 1, 0);
 
 -- Notes demo pour David TSHIMANGA (eleve 1) - 1ere periode
 INSERT OR IGNORE INTO notes (eleve_id, cours_id, periode_id, note, saisie_par) VALUES
@@ -139,6 +139,6 @@ INSERT OR IGNORE INTO notes (eleve_id, cours_id, periode_id, note, saisie_par) V
 
 -- Paiement demo
 INSERT OR IGNORE INTO paiements (eleve_id, type_frais_id, montant, devise, mode_paiement, reference_transaction, statut) VALUES
-  (1, 1, 50, 'USD', 'cinetpay', 'CP-2025-0001', 'paye'),
-  (1, 2, 100, 'USD', 'cinetpay', 'CP-2025-0002', 'paye'),
-  (2, 1, 50, 'USD', 'cinetpay', 'CP-2025-0003', 'paye');
+  (1, 1, 140000, 'CDF', 'cinetpay', 'CP-2025-0001', 'paye'),
+  (1, 2, 280000, 'CDF', 'cinetpay', 'CP-2025-0002', 'paye'),
+  (2, 1, 140000, 'CDF', 'cinetpay', 'CP-2025-0003', 'paye');

@@ -139,7 +139,7 @@ async function loadDashboard(main) {
         ${card('Classes',s.classes,'fas fa-school','bg-orange-600')}
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-        ${card('Total Paiements',(s.total_paiements||0)+' USD','fas fa-dollar-sign','bg-yellow-600')}
+        ${card('Total Paiements',new Intl.NumberFormat('fr-CD').format(s.total_paiements||0)+' FC','fas fa-money-bill-wave','bg-yellow-600')}
         ${card('Annee Scolaire','2025-2026','fas fa-calendar','bg-indigo-600')}
       </div>
       <div class="bg-gray-800 border border-gray-700 rounded-xl p-6">
@@ -481,8 +481,8 @@ async function loadPaiementsAdmin(main) {
   main.innerHTML = `
     ${pageHeader('Gestion des Paiements',paies.length+' transactions')}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-      ${card('Total Encaisse',totalP+' USD','fas fa-check-circle','bg-green-600')}
-      ${card('En Attente',totalA+' USD','fas fa-clock','bg-yellow-600')}
+      ${card('Total Encaisse',new Intl.NumberFormat('fr-CD').format(totalP)+' FC','fas fa-check-circle','bg-green-600')}
+      ${card('En Attente',new Intl.NumberFormat('fr-CD').format(totalA)+' FC','fas fa-clock','bg-yellow-600')}
       ${card('Transactions',paies.length,'fas fa-exchange-alt','bg-blue-600')}
     </div>
     <div class="bg-gray-800 border border-gray-700 rounded-xl overflow-x-auto">
@@ -494,7 +494,7 @@ async function loadPaiementsAdmin(main) {
           <td class="px-4 py-2 font-mono text-xs text-yellow-400">${p.reference_transaction||'-'}</td>
           <td class="px-4 py-2">${p.eleve_nom} ${p.eleve_prenom}</td>
           <td class="px-4 py-2 text-gray-400">${p.type_frais_nom}</td>
-          <td class="px-4 py-2 text-right font-bold">${p.montant} ${p.devise}</td>
+          <td class="px-4 py-2 text-right font-bold">${new Intl.NumberFormat('fr-CD').format(p.montant)} ${p.devise==='CDF'?'FC':p.devise}</td>
           <td class="px-4 py-2 text-center"><span class="px-2 py-0.5 rounded text-xs ${p.statut==='paye'?'bg-green-600':p.statut==='en_attente'?'bg-yellow-600':'bg-red-600'}">${p.statut}</span></td>
           <td class="px-4 py-2 text-gray-400 text-xs">${p.date_paiement||'-'}</td>
         </tr>`).join('')}</tbody></table>

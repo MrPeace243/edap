@@ -61,13 +61,13 @@ paiementRoutes.post('/initier', async (c) => {
     await c.env.DB.prepare(
       `INSERT INTO paiements (eleve_id, type_frais_id, montant, devise, mode_paiement, reference_transaction, statut)
        VALUES (?, ?, ?, ?, 'cinetpay', ?, 'en_attente')`
-    ).bind(eleve_id, type_frais_id, montant, devise || 'USD', transactionId).run()
+    ).bind(eleve_id, type_frais_id, montant, devise || 'CDF', transactionId).run()
     
     return c.json({
       success: true,
       transaction_id: transactionId,
       montant,
-      devise: devise || 'USD',
+      devise: devise || 'CDF',
       description: 'Paiement frais scolaires EDAP ISP Gombe'
     })
   } catch (err: any) {
