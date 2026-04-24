@@ -4,28 +4,52 @@
 // Avec Armoiries et Drapeau de la RDC
 // =============================================
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const user = JSON.parse(localStorage.getItem('edap_user') || '{}');
-  const urlParams = new URLSearchParams(window.location.search);
-  const eleveIdParam = urlParams.get('eleve');
+document.addEventListener('DOMContentLoaded', async function() {
+  var user = JSON.parse(localStorage.getItem('edap_user') || '{}');
+  var urlParams = new URLSearchParams(window.location.search);
+  var eleveIdParam = urlParams.get('eleve');
   
-  // Charger la liste des eleves
+  // Charger la liste des eleves selon le role
   try {
-    const res = await fetch('/api/bulletin/eleves');
-    const data = await res.json();
+    var url;
+    if (user.role === 'parent') {
+      // Parent: uniquement ses enfants
+      url = '/api/parent/mes-enfants/' + user.id;
+    } else {
+      // Admin/Enseignant: tous les eleves
+      url = '/api/bulletin/eleves';
+    }
+    var res = await fetch(url);
+    var data = await res.json();
+    var eleves = [];
     if (data.success) {
-      const select = document.getElementById('eleveSelect');
-      data.eleves.forEach(function(e) {
-        var opt = document.createElement('option');
-        opt.value = e.id;
-        opt.textContent = e.nom + ' ' + (e.postnom || '') + ' ' + e.prenom + ' - ' + e.classe_nom;
-        select.appendChild(opt);
-      });
-      
-      if (eleveIdParam) {
-        select.value = eleveIdParam;
-        loadBulletin();
+      // L'API parent retourne "enfants", l'API bulletin retourne "eleves"
+      eleves = data.enfants || data.eleves || [];
+    }
+    var select = document.getElementById('eleveSelect');
+    eleves.forEach(function(e) {
+      var opt = document.createElement('option');
+      opt.value = e.id;
+      opt.textContent = e.nom + ' ' + (e.postnom || '') + ' ' + e.prenom + ' - ' + (e.classe_nom || '');
+      select.appendChild(opt);
+    });
+    
+    // Securite parent: verifier que l'eleve demande fait partie de la liste autorisee
+    if (user.role === 'parent' && eleveIdParam) {
+      var autorise = eleves.some(function(e) { return String(e.id) === String(eleveIdParam); });
+      if (!autorise) {
+        document.getElementById('bulletinContent').innerHTML = '<p class="text-red-500 text-center py-20"><i class="fas fa-lock mr-2"></i>Acces refuse : cet eleve ne fait pas partie de vos enfants.</p>';
+        return;
       }
+    }
+    
+    // Si un seul enfant (cas parent), le selectionner automatiquement
+    if (eleves.length === 1) {
+      select.value = eleves[0].id;
+      loadBulletin();
+    } else if (eleveIdParam) {
+      select.value = eleveIdParam;
+      loadBulletin();
     }
   } catch(err) {
     console.error('Erreur chargement eleves:', err);

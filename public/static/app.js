@@ -503,10 +503,29 @@ async function loadPaiementsAdmin(main) {
 
 // ========================= BULLETINS =========================
 async function loadBulletins(main) {
-  main.innerHTML = `${pageHeader('Generation des Bulletins','Selectionnez un eleve')}
-    <div class="bg-gray-800 border border-gray-700 rounded-xl p-6">
-      <a href="/bulletin" target="_blank" class="bg-yellow-500 text-gray-900 px-6 py-3 rounded-lg font-bold inline-block hover:bg-yellow-400"><i class="fas fa-external-link-alt mr-2"></i>Ouvrir le generateur de bulletins</a>
-    </div>`;
+  if (currentUser.role === 'parent') {
+    // Parent: afficher uniquement les bulletins de ses enfants
+    const d = await api(`/api/parent/mes-enfants/${currentUser.id}`);
+    const enf = d.success ? d.enfants : [];
+    main.innerHTML = `${pageHeader('Bulletins de mes enfants', enf.length+' enfant(s)')}
+      <div class="grid gap-4">${enf.length > 0 ? enf.map(e=>`
+        <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 flex items-center justify-between">
+          <div>
+            <h4 class="font-bold text-lg">${e.nom} ${e.postnom||''} ${e.prenom}</h4>
+            <p class="text-gray-400 text-sm">${e.classe_nom||''} | ${e.matricule}</p>
+          </div>
+          <div class="flex gap-2">
+            <a href="/bulletin?eleve=${e.id}" class="bg-purple-600 hover:bg-purple-500 px-4 py-2 rounded-lg text-sm font-medium"><i class="fas fa-file-alt mr-2"></i>Voir le bulletin</a>
+            <a href="/bulletin?eleve=${e.id}" target="_blank" class="bg-gray-600 hover:bg-gray-500 px-3 py-2 rounded-lg text-sm" title="Ouvrir dans un nouvel onglet"><i class="fas fa-external-link-alt"></i></a>
+          </div>
+        </div>`).join('') : '<p class="text-gray-400 text-center py-8">Aucun enfant enregistre</p>'}</div>`;
+  } else {
+    // Admin/Enseignant: generateur complet
+    main.innerHTML = `${pageHeader('Generation des Bulletins','Selectionnez un eleve')}
+      <div class="bg-gray-800 border border-gray-700 rounded-xl p-6">
+        <a href="/bulletin" target="_blank" class="bg-yellow-500 text-gray-900 px-6 py-3 rounded-lg font-bold inline-block hover:bg-yellow-400"><i class="fas fa-external-link-alt mr-2"></i>Ouvrir le generateur de bulletins</a>
+      </div>`;
+  }
 }
 
 // ========================= ENSEIGNANT: MES CLASSES =========================
