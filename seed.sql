@@ -139,6 +139,6 @@ INSERT OR IGNORE INTO notes (eleve_id, cours_id, periode_id, note, saisie_par) V
 
 -- Paiement demo
 INSERT OR IGNORE INTO paiements (eleve_id, type_frais_id, montant, devise, mode_paiement, reference_transaction, statut) VALUES
-  (1, 1, 140000, 'CDF', 'cinetpay', 'CP-2025-0001', 'paye'),
-  (1, 2, 280000, 'CDF', 'cinetpay', 'CP-2025-0002', 'paye'),
-  (2, 1, 140000, 'CDF', 'cinetpay', 'CP-2025-0003', 'paye');
+  (1, 1, 140000, 'CDF', 'mpesa', 'CP-2025-0001', 'paye'),
+  (1, 2, 280000, 'CDF', 'mpesa', 'CP-2025-0002', 'paye'),
+  (2, 1, 140000, 'CDF', 'mpesa', 'CP-2025-0003', 'paye');

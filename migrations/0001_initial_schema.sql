@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS paiements (
   type_frais_id INTEGER NOT NULL,
   montant REAL NOT NULL,
   devise TEXT DEFAULT 'CDF',
-  mode_paiement TEXT DEFAULT 'cinetpay',
+  mode_paiement TEXT DEFAULT 'mpesa',
   reference_transaction TEXT,
   statut TEXT DEFAULT 'en_attente' CHECK(statut IN ('en_attente', 'paye', 'echoue', 'rembourse')),
   date_paiement DATETIME DEFAULT CURRENT_TIMESTAMP,

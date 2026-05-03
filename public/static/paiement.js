@@ -1,11 +1,8 @@
 // =============================================
-// EDAP ISP GOMBE - Paiement CinetPay
+// EDAP ISP GOMBE - Paiement M-Pesa
+// Vodacom RDC - OpenAPI Portal
 // Devise: Franc Congolais (CDF)
 // =============================================
-
-// Configuration CinetPay
-var CINETPAY_API_KEY = '2045772198688bc186b155c6.42152770';
-var CINETPAY_SITE_ID = '105907692';
 
 var currentEleve = null;
 var fraisData = null;
@@ -94,10 +91,12 @@ function renderPaiement(data) {
   // Info Eleve
   html += '<div class="glass rounded-xl p-6 mb-6">';
   html += '<div class="flex items-center gap-4">';
-  html += '<div class="w-16 h-16 bg-yellow-500 rounded-full flex items-center justify-center text-gray-900 font-bold text-2xl">' + (e.prenom ? e.prenom[0] : '?') + '</div>';
+  html += '<div class="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center text-white font-bold text-2xl">';
+  html += '<i class="fas fa-mobile-alt"></i></div>';
   html += '<div>';
   html += '<h2 class="text-xl font-bold">' + e.nom + ' ' + (e.prenom || '') + '</h2>';
   html += '<p class="text-gray-400">' + (e.classe_nom || '') + ' | Matricule: ' + e.matricule + '</p>';
+  html += '<p class="text-sm text-red-400 mt-1"><i class="fas fa-shield-alt mr-1"></i>Paiement securise via M-Pesa Vodacom</p>';
   html += '</div>';
   html += '</div></div>';
   
@@ -138,9 +137,9 @@ function renderPaiement(data) {
     html += '</div>';
     html += '<div class="text-right">';
     if (f.solde_restant > 0) {
-      html += '<button onclick="initierPaiement(' + f.id + ',' + f.solde_restant + ',\'CDF\',\'' + f.nom.replace(/'/g, "\\'") + '\')" ';
-      html += 'class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap">';
-      html += '<i class="fas fa-credit-card mr-1"></i>Payer ' + formatCDF(f.solde_restant);
+      html += '<button onclick="showPaiementModal(' + f.id + ',' + f.solde_restant + ',\'' + f.nom.replace(/'/g, "\\'") + '\')" ';
+      html += 'class="bg-red-600 hover:bg-red-500 px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap">';
+      html += '<i class="fas fa-mobile-alt mr-1"></i>Payer via M-Pesa';
       html += '</button>';
     } else {
       html += '<span class="text-green-400 text-sm font-bold"><i class="fas fa-check-circle mr-1"></i>Solde</span>';
@@ -157,9 +156,10 @@ function renderPaiement(data) {
     paiements.forEach(function(p) {
       var statusClass = p.statut === 'paye' ? 'bg-green-600' : (p.statut === 'en_attente' ? 'bg-yellow-600' : 'bg-red-600');
       var statusLabel = p.statut === 'paye' ? 'Paye' : (p.statut === 'en_attente' ? 'En attente' : 'Echoue');
+      var modeIcon = p.mode_paiement === 'mpesa' ? 'fas fa-mobile-alt' : 'fas fa-credit-card';
       html += '<div class="bg-gray-800 rounded-lg p-3 flex items-center justify-between text-sm">';
       html += '<div>';
-      html += '<p class="font-medium">' + p.type_frais_nom + '</p>';
+      html += '<p class="font-medium"><i class="' + modeIcon + ' text-red-400 mr-1"></i>' + p.type_frais_nom + '</p>';
       html += '<p class="text-gray-500 text-xs">' + (p.reference_transaction || '') + ' | ' + (p.date_paiement || 'En attente') + '</p>';
       html += '</div>';
       html += '<div class="text-right">';
@@ -173,11 +173,91 @@ function renderPaiement(data) {
   }
   html += '</div>';
   
+  // Modal M-Pesa (hidden by default)
+  html += '<div id="mpesaModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-75 p-4">';
+  html += '<div class="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-md">';
+  html += '<div class="text-center mb-6">';
+  html += '<div class="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center mx-auto mb-3">';
+  html += '<i class="fas fa-mobile-alt text-white text-2xl"></i></div>';
+  html += '<h3 class="text-xl font-bold">Paiement M-Pesa</h3>';
+  html += '<p class="text-gray-400 text-sm">Vodacom RDC</p>';
+  html += '</div>';
+  html += '<div id="mpesaModalBody"></div>';
+  html += '<button onclick="closeMpesaModal()" class="w-full mt-4 bg-gray-700 hover:bg-gray-600 py-2 rounded-lg text-sm">Annuler</button>';
+  html += '</div></div>';
+  
   app.innerHTML = html;
 }
 
-async function initierPaiement(typeFraisId, montant, devise, description) {
-  if (!currentEleve) { alert('Erreur: eleve non charge'); return; }
+// Variables pour le modal
+var pendingTypeFraisId = null;
+var pendingMontant = null;
+var pendingDescription = null;
+
+function showPaiementModal(typeFraisId, montant, description) {
+  pendingTypeFraisId = typeFraisId;
+  pendingMontant = montant;
+  pendingDescription = description;
+  
+  var modal = document.getElementById('mpesaModal');
+  var body = document.getElementById('mpesaModalBody');
+  
+  var html = '';
+  html += '<div class="bg-gray-800 rounded-lg p-4 mb-4">';
+  html += '<p class="text-sm text-gray-400">Frais a payer</p>';
+  html += '<p class="font-bold text-lg">' + description + '</p>';
+  html += '<p class="text-2xl font-bold text-red-400 mt-1">' + formatCDF(montant) + '</p>';
+  html += '</div>';
+  
+  html += '<div class="space-y-4">';
+  html += '<div>';
+  html += '<label class="block text-sm text-gray-400 mb-1">Numero M-Pesa (Vodacom RDC)</label>';
+  html += '<div class="flex">';
+  html += '<span class="bg-gray-700 border border-gray-600 border-r-0 rounded-l-lg px-3 py-2 text-gray-400 text-sm">+243</span>';
+  html += '<input type="tel" id="mpesaPhone" placeholder="8XXXXXXXX" maxlength="10" ';
+  html += 'class="flex-1 bg-gray-800 border border-gray-600 rounded-r-lg px-3 py-2 text-white focus:border-red-500 focus:outline-none">';
+  html += '</div>';
+  html += '<p class="text-xs text-gray-500 mt-1">Entrez votre numero Vodacom sans le 0 initial</p>';
+  html += '</div>';
+  
+  html += '<button onclick="executerPaiementMpesa()" id="btnPayMpesa" ';
+  html += 'class="w-full bg-red-600 hover:bg-red-500 py-3 rounded-lg font-bold text-lg transition">';
+  html += '<i class="fas fa-lock mr-2"></i>Confirmer le paiement';
+  html += '</button>';
+  html += '</div>';
+  
+  body.innerHTML = html;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  
+  // Focus sur le champ telephone
+  setTimeout(function() { document.getElementById('mpesaPhone').focus(); }, 100);
+}
+
+function closeMpesaModal() {
+  var modal = document.getElementById('mpesaModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+async function executerPaiementMpesa() {
+  var phoneInput = document.getElementById('mpesaPhone');
+  var phone = phoneInput.value.trim();
+  
+  // Validation numero
+  if (!phone || phone.length < 9) {
+    alert('Veuillez entrer un numero M-Pesa valide (minimum 9 chiffres)');
+    phoneInput.focus();
+    return;
+  }
+  
+  // Formater le numero
+  var fullPhone = '+243' + phone.replace(/^0/, '');
+  
+  // Desactiver le bouton
+  var btn = document.getElementById('btnPayMpesa');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Traitement en cours...';
   
   try {
     var res = await fetch('/api/paiement/initier', {
@@ -185,80 +265,77 @@ async function initierPaiement(typeFraisId, montant, devise, description) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         eleve_id: currentEleve.id,
-        type_frais_id: typeFraisId,
-        montant: montant,
-        devise: 'CDF'
+        type_frais_id: pendingTypeFraisId,
+        montant: pendingMontant,
+        devise: 'CDF',
+        telephone: fullPhone
       })
     });
     var data = await res.json();
     
-    if (!data.success) {
-      alert('Erreur: ' + (data.message || 'Impossible d\'initier le paiement'));
-      return;
+    if (data.success) {
+      var body = document.getElementById('mpesaModalBody');
+      
+      if (data.mpesa_status === 'completed') {
+        // Paiement reussi
+        body.innerHTML = '<div class="text-center py-4">' +
+          '<div class="w-20 h-20 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-4">' +
+          '<i class="fas fa-check text-white text-3xl"></i></div>' +
+          '<h4 class="text-xl font-bold text-green-400">Paiement reussi !</h4>' +
+          '<p class="text-gray-400 mt-2">' + formatCDF(pendingMontant) + ' debite de votre compte M-Pesa</p>' +
+          '<p class="text-xs text-gray-500 mt-2">Ref: ' + data.transaction_id + '</p>' +
+          '<button onclick="closeMpesaModal(); loadEleve(currentEleve.id);" class="mt-4 bg-green-600 hover:bg-green-500 px-6 py-2 rounded-lg font-bold">Fermer</button>' +
+          '</div>';
+      } else if (data.mpesa_status === 'demo') {
+        // Mode demo
+        body.innerHTML = '<div class="text-center py-4">' +
+          '<div class="w-20 h-20 bg-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4">' +
+          '<i class="fas fa-flask text-white text-3xl"></i></div>' +
+          '<h4 class="text-lg font-bold text-yellow-400">Mode Demonstration</h4>' +
+          '<p class="text-gray-400 mt-2 text-sm">Les credentials M-Pesa ne sont pas encore configurees en production.</p>' +
+          '<p class="text-gray-400 mt-1 text-sm">Transaction enregistree: <span class="text-white">' + data.transaction_id + '</span></p>' +
+          '<div class="mt-4 flex gap-2">' +
+          '<button onclick="simulerPaiement(\'' + data.transaction_id + '\')" class="flex-1 bg-green-600 hover:bg-green-500 px-4 py-2 rounded-lg text-sm font-bold"><i class="fas fa-check mr-1"></i>Simuler succes</button>' +
+          '<button onclick="closeMpesaModal()" class="flex-1 bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-sm">Fermer</button>' +
+          '</div></div>';
+      } else {
+        // Pending
+        body.innerHTML = '<div class="text-center py-4">' +
+          '<div class="w-20 h-20 bg-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4">' +
+          '<i class="fas fa-clock text-white text-3xl"></i></div>' +
+          '<h4 class="text-lg font-bold text-yellow-400">En attente</h4>' +
+          '<p class="text-gray-400 mt-2 text-sm">' + (data.message || 'Paiement en cours de traitement') + '</p>' +
+          '<button onclick="closeMpesaModal(); loadEleve(currentEleve.id);" class="mt-4 bg-gray-600 hover:bg-gray-500 px-6 py-2 rounded-lg">Fermer</button>' +
+          '</div>';
+      }
+    } else {
+      // Echec
+      alert('Erreur: ' + (data.message || 'Impossible de traiter le paiement'));
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-lock mr-2"></i>Confirmer le paiement';
     }
-    
-    lancerCinetPay(data.transaction_id, montant, description);
-    
   } catch (err) {
     alert('Erreur de connexion au serveur');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-lock mr-2"></i>Confirmer le paiement';
   }
 }
 
-function lancerCinetPay(transactionId, montant, description) {
-  // CinetPay supporte CDF directement
-  var montantPaiement = Math.round(montant);
-  var devisePaiement = 'CDF';
-  
-  if (typeof CinetPay !== 'undefined') {
-    CinetPay.setConfig({
-      apikey: CINETPAY_API_KEY,
-      site_id: CINETPAY_SITE_ID,
-      notify_url: window.location.origin + '/api/paiement/callback',
-      return_url: window.location.href,
-      mode: 'PRODUCTION'
-    });
-    
-    CinetPay.getCheckout({
-      transaction_id: transactionId,
-      amount: montantPaiement,
-      currency: devisePaiement,
-      channels: 'ALL',
-      description: description + ' - EDAP ISP Gombe',
-      customer_name: currentEleve.nom || '',
-      customer_surname: currentEleve.prenom || '',
-      customer_email: '',
-      customer_phone_number: '',
-      customer_address: 'Kinshasa',
-      customer_city: 'Kinshasa',
-      customer_country: 'CD',
-      customer_state: 'CD',
-      customer_zip_code: ''
-    });
-    
-    CinetPay.waitResponse(function(data) {
-      if (data.status === 'REFUSED') {
-        alert('Paiement refuse. Veuillez reessayer.');
-      } else if (data.status === 'ACCEPTED') {
-        alert('Paiement accepte ! Merci.');
-        fetch('/api/paiement/confirmer/' + transactionId, { method: 'POST' })
-          .then(function() { loadEleve(currentEleve.id); });
-      }
-    });
-    
-    CinetPay.onError(function(data) {
-      console.error('CinetPay Error:', data);
-    });
-  } else {
-    // Fallback : simulation pour demo
-    if (confirm('MODE DEMO\n\nPaiement de ' + formatCDF(montantPaiement) + '\nPour: ' + description + '\nTransaction: ' + transactionId + '\n\nSimuler un paiement reussi ?')) {
-      fetch('/api/paiement/confirmer/' + transactionId, { method: 'POST' })
-        .then(function(res) { return res.json(); })
-        .then(function(data) {
-          if (data.success) {
-            alert('Paiement simule avec succes !');
-            loadEleve(currentEleve.id);
-          }
-        });
+async function simulerPaiement(transactionId) {
+  try {
+    var res = await fetch('/api/paiement/confirmer/' + transactionId, { method: 'POST' });
+    var data = await res.json();
+    if (data.success) {
+      var body = document.getElementById('mpesaModalBody');
+      body.innerHTML = '<div class="text-center py-4">' +
+        '<div class="w-20 h-20 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-4">' +
+        '<i class="fas fa-check text-white text-3xl"></i></div>' +
+        '<h4 class="text-xl font-bold text-green-400">Paiement confirme !</h4>' +
+        '<p class="text-gray-400 mt-2">' + formatCDF(pendingMontant) + '</p>' +
+        '<button onclick="closeMpesaModal(); loadEleve(currentEleve.id);" class="mt-4 bg-green-600 hover:bg-green-500 px-6 py-2 rounded-lg font-bold">Fermer</button>' +
+        '</div>';
     }
+  } catch (err) {
+    alert('Erreur lors de la simulation');
   }
 }
