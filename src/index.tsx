@@ -166,8 +166,8 @@ function getHomePage() {
         </div>
         <div class="glass rounded-xl p-5 sm:p-6 card-hover">
           <div class="w-12 h-12 sm:w-14 sm:h-14 bg-yellow-600 rounded-xl flex items-center justify-center mb-3 sm:mb-4"><i class="fas fa-credit-card text-xl sm:text-2xl"></i></div>
-          <h4 class="text-lg sm:text-xl font-bold mb-2">Paiements M-Pesa</h4>
-          <p class="text-gray-400 text-sm">Paiement securise des frais scolaires via M-Pesa Vodacom. Suivi en temps reel des transactions.</p>
+          <h4 class="text-lg sm:text-xl font-bold mb-2">Paiements MaishaPay</h4>
+          <p class="text-gray-400 text-sm">Paiement securise des frais scolaires via MaishaPay (Mobile Money & Carte). Suivi en temps reel.</p>
         </div>
         <div class="glass rounded-xl p-5 sm:p-6 card-hover">
           <div class="w-12 h-12 sm:w-14 sm:h-14 bg-purple-600 rounded-xl flex items-center justify-center mb-3 sm:mb-4"><i class="fas fa-chalkboard-teacher text-xl sm:text-2xl"></i></div>
@@ -647,7 +647,7 @@ function getPaiementPage() {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EDAP - Paiement des Frais</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"><\/script>
   <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
@@ -662,13 +662,13 @@ function getPaiementPage() {
       <img src="/static/logo-edap.png" alt="Logo" class="w-12 h-12 rounded-full">
       <div>
         <h1 class="text-2xl font-bold text-yellow-400">Paiement des Frais Scolaires</h1>
-        <p class="text-gray-400">Via M-Pesa Vodacom - Paiement securise</p>
+        <p class="text-gray-400">Via MaishaPay - Paiement securise (Mobile Money & Carte)</p>
       </div>
     </div>
     <div id="paiementApp"></div>
   </div>
-  <!-- M-Pesa OpenAPI - pas de script externe requis -->
-  <script src="/static/paiement.js"></script>
+  <!-- MaishaPay Checkout - redirection vers page securisee -->
+  <script src="/static/paiement.js"><\/script>
 </body>
 </html>`
 }

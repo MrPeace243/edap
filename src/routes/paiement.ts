@@ -2,89 +2,29 @@ import { Hono } from 'hono'
 
 type Bindings = {
   DB: D1Database
-  MPESA_API_KEY?: string
-  MPESA_PUBLIC_KEY?: string
-  MPESA_SERVICE_PROVIDER_CODE?: string
+  MAISHAPAY_PUBLIC_KEY?: string
+  MAISHAPAY_SECRET_KEY?: string
+  MAISHAPAY_GATEWAY_MODE?: string
 }
 
 export const paiementRoutes = new Hono<{ Bindings: Bindings }>()
 
 // =============================================
-// M-Pesa OpenAPI - Configuration
-// Market: Vodacom DRC (Congo)
-// API: C2B (Customer to Business) Single Stage
-// Portal: https://openapiportal.m-pesa.com
+// MaishaPay - Configuration
+// Mode: Sandbox (Test)
+// Documentation: https://www.maishapay.net/api_docs/en/Checkout.html
 // =============================================
 
-// Constantes M-Pesa OpenAPI
-const MPESA_BASE_URL = 'https://openapi.m-pesa.com'
-const MPESA_SANDBOX_URL = 'https://openapi.m-pesa.com'
-const MPESA_MARKET = 'vodacomDRC'
-const MPESA_COUNTRY = 'COD'
-const MPESA_CURRENCY = 'CDF'
+// URL du Checkout MaishaPay
+const MAISHAPAY_CHECKOUT_URL = 'https://marchand.maishapay.online/payment/vers1.0/merchant/checkout'
 
-// Helper: Chiffrer l'API Key avec la clé publique RSA (Web Crypto API compatible Cloudflare Workers)
-async function encryptApiKey(apiKey: string, publicKeyPem: string): Promise<string> {
-  // Nettoyer la clé publique PEM
-  const pemContent = publicKeyPem
-    .replace(/-----BEGIN PUBLIC KEY-----/g, '')
-    .replace(/-----END PUBLIC KEY-----/g, '')
-    .replace(/\s/g, '')
+// Clés par défaut (Sandbox) - seront écrasées par les env vars si disponibles
+const DEFAULT_PUBLIC_KEY = 'MP-SBPK-yDR5CR6lsQYc.7iyh12UCRZS8OVipGs9/0YNp1QG3cybX$i2e6.lXZjtX6iVO8.26UcuY8MKf$XvigL87KmAsno.32HLaaLAZ.0$6$qJ2L0v7lvs$hz8xr$T'
+const DEFAULT_SECRET_KEY = 'MP-SBSK-PUFqKPvbmq3PCI85cf25z3pP$IvMPfwSnqV3t..AmZ0yT5j4Yj2uV8IOkWebZ$0mwD$GUX49na6qzRQQXTy1Q51L$z$SD.IoeZWp06pejSO.Rl7kMVKu$XsA'
+const DEFAULT_GATEWAY_MODE = '0' // 0 = Sandbox, 1 = Live
 
-  // Decoder la clé publique base64
-  const binaryKey = Uint8Array.from(atob(pemContent), c => c.charCodeAt(0))
-
-  // Importer la clé publique RSA
-  const cryptoKey = await crypto.subtle.importKey(
-    'spki',
-    binaryKey.buffer,
-    { name: 'RSA-OAEP', hash: 'SHA-1' },
-    false,
-    ['encrypt']
-  )
-
-  // Chiffrer l'API Key
-  const encoded = new TextEncoder().encode(apiKey)
-  const encrypted = await crypto.subtle.encrypt(
-    { name: 'RSA-OAEP' },
-    cryptoKey,
-    encoded
-  )
-
-  // Retourner en base64
-  return btoa(String.fromCharCode(...new Uint8Array(encrypted)))
-}
-
-// Helper: Obtenir une Session ID M-Pesa
-async function getSessionId(apiKey: string, publicKey: string, useSandbox: boolean = false): Promise<string | null> {
-  try {
-    const encryptedKey = await encryptApiKey(apiKey, publicKey)
-    const baseUrl = useSandbox ? MPESA_SANDBOX_URL : MPESA_BASE_URL
-    const env = useSandbox ? 'sandbox' : 'openapi'
-
-    const response = await fetch(`${baseUrl}/${env}/ipg/v2/${MPESA_MARKET}/getSession/`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${encryptedKey}`,
-        'Origin': '*'
-      }
-    })
-
-    const data: any = await response.json()
-    if (data.output_ResponseCode === 'INS-0') {
-      return data.output_SessionID
-    }
-    console.error('M-Pesa Session Error:', data)
-    return null
-  } catch (err) {
-    console.error('M-Pesa Session Exception:', err)
-    return null
-  }
-}
-
-// Helper: Générer un ID de conversation unique
-function generateConversationId(): string {
+// Helper: Générer un ID de transaction unique
+function generateTransactionId(): string {
   return 'EDAP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10)
 }
 
@@ -140,125 +80,141 @@ paiementRoutes.get('/eleve/:eleveId', async (c) => {
   }
 })
 
-// Initier un paiement M-Pesa C2B
+// Initier un paiement MaishaPay - retourne les données du formulaire pour redirection
 paiementRoutes.post('/initier', async (c) => {
   try {
-    const { eleve_id, type_frais_id, montant, devise, telephone } = await c.req.json()
+    const { eleve_id, type_frais_id, montant, devise } = await c.req.json()
 
-    if (!telephone) {
-      return c.json({ success: false, message: 'Le numero de telephone M-Pesa est obligatoire' }, 400)
+    if (!montant || montant <= 0) {
+      return c.json({ success: false, message: 'Le montant est obligatoire' }, 400)
     }
 
-    const transactionId = generateConversationId()
+    const transactionId = generateTransactionId()
 
     // Enregistrer le paiement en attente dans la DB
     await c.env.DB.prepare(
       `INSERT INTO paiements (eleve_id, type_frais_id, montant, devise, mode_paiement, reference_transaction, statut)
-       VALUES (?, ?, ?, ?, 'mpesa', ?, 'en_attente')`
+       VALUES (?, ?, ?, ?, 'maishapay', ?, 'en_attente')`
     ).bind(eleve_id, type_frais_id, montant, devise || 'CDF', transactionId).run()
 
-    // Tenter le paiement M-Pesa si les credentials sont configurees
-    const apiKey = c.env.MPESA_API_KEY
-    const publicKey = c.env.MPESA_PUBLIC_KEY
-    const serviceProviderCode = c.env.MPESA_SERVICE_PROVIDER_CODE
+    // Récupérer les clés MaishaPay (env vars ou défaut sandbox)
+    const publicKey = c.env.MAISHAPAY_PUBLIC_KEY || DEFAULT_PUBLIC_KEY
+    const secretKey = c.env.MAISHAPAY_SECRET_KEY || DEFAULT_SECRET_KEY
+    const gatewayMode = c.env.MAISHAPAY_GATEWAY_MODE || DEFAULT_GATEWAY_MODE
 
-    if (apiKey && publicKey && serviceProviderCode) {
-      // Obtenir la session M-Pesa
-      const sessionId = await getSessionId(apiKey, publicKey, false)
+    // Construire l'URL de callback
+    const origin = new URL(c.req.url).origin
+    const callbackUrl = `${origin}/api/paiement/callback?ref=${transactionId}`
 
-      if (!sessionId) {
-        return c.json({
-          success: true,
-          transaction_id: transactionId,
-          mpesa_status: 'pending',
-          message: 'Paiement enregistre. Erreur de session M-Pesa - veuillez reessayer ou payer manuellement.'
-        })
-      }
-
-      // Chiffrer la session pour l'appel C2B
-      const encryptedSession = await encryptApiKey(sessionId, publicKey)
-
-      // Formater le numero de telephone (format international sans +)
-      let msisdn = telephone.replace(/\s/g, '').replace(/^\+/, '')
-      if (msisdn.startsWith('0')) {
-        msisdn = '243' + msisdn.slice(1) // RDC country code
-      }
-
-      // Appel C2B Single Stage
-      const c2bResponse = await fetch(
-        `${MPESA_BASE_URL}/openapi/ipg/v2/${MPESA_MARKET}/c2bPayment/singleStage/`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${encryptedSession}`,
-            'Origin': '*'
-          },
-          body: JSON.stringify({
-            input_Amount: String(Math.round(montant)),
-            input_Country: MPESA_COUNTRY,
-            input_Currency: MPESA_CURRENCY,
-            input_CustomerMSISDN: msisdn,
-            input_ServiceProviderCode: serviceProviderCode,
-            input_ThirdPartyConversationID: transactionId,
-            input_TransactionReference: transactionId,
-            input_PurchasedItemsDesc: 'Frais scolaires EDAP ISP Gombe'
-          })
-        }
-      )
-
-      const c2bData: any = await c2bResponse.json()
-
-      if (c2bData.output_ResponseCode === 'INS-0') {
-        // Paiement initie avec succes - marquer comme paye
-        await c.env.DB.prepare(
-          "UPDATE paiements SET statut = 'paye', date_paiement = CURRENT_TIMESTAMP, commentaire = ? WHERE reference_transaction = ?"
-        ).bind('M-Pesa ConvID: ' + (c2bData.output_ConversationID || ''), transactionId).run()
-
-        return c.json({
-          success: true,
-          transaction_id: transactionId,
-          mpesa_status: 'completed',
-          conversation_id: c2bData.output_ConversationID,
-          message: 'Paiement M-Pesa effectue avec succes !'
-        })
-      } else {
-        // Echec M-Pesa
-        await c.env.DB.prepare(
-          "UPDATE paiements SET statut = 'echoue', commentaire = ? WHERE reference_transaction = ?"
-        ).bind('Erreur M-Pesa: ' + (c2bData.output_ResponseDesc || c2bData.output_ResponseCode || 'Inconnu'), transactionId).run()
-
-        return c.json({
-          success: false,
-          transaction_id: transactionId,
-          mpesa_status: 'failed',
-          message: 'Echec du paiement M-Pesa: ' + (c2bData.output_ResponseDesc || 'Erreur inconnue'),
-          error_code: c2bData.output_ResponseCode
-        })
-      }
-    } else {
-      // Mode demo: pas de credentials M-Pesa configurees
-      return c.json({
-        success: true,
-        transaction_id: transactionId,
-        mpesa_status: 'demo',
-        montant,
+    // Retourner les paramètres pour le formulaire de paiement MaishaPay
+    return c.json({
+      success: true,
+      transaction_id: transactionId,
+      checkout_url: MAISHAPAY_CHECKOUT_URL,
+      form_data: {
+        gatewayMode: gatewayMode,
+        publicApiKey: publicKey,
+        secretApiKey: secretKey,
+        montant: String(Math.round(montant)),
         devise: devise || 'CDF',
-        telephone,
-        message: 'Mode demo - credentials M-Pesa non configurees. Paiement enregistre en attente.'
-      })
-    }
+        callbackUrl: callbackUrl
+      },
+      message: 'Redirection vers MaishaPay...'
+    })
   } catch (err: any) {
     return c.json({ success: false, message: 'Erreur serveur: ' + err.message }, 500)
   }
 })
 
-// Verifier le statut d'une transaction M-Pesa
+// Callback MaishaPay (retour après paiement)
+paiementRoutes.get('/callback', async (c) => {
+  try {
+    const ref = c.req.query('ref') || ''
+    const status = c.req.query('status') || ''
+    const description = c.req.query('description') || ''
+    const transactionRefId = c.req.query('transactionRefId') || ''
+    const operatorRefId = c.req.query('operatorRefId') || ''
+
+    if (!ref) {
+      return c.redirect('/paiement?error=reference_manquante')
+    }
+
+    let statut = 'echoue'
+    if (status === '202' || status === 'Accepted' || description.toLowerCase().includes('accepted')) {
+      statut = 'paye'
+    }
+
+    await c.env.DB.prepare(
+      'UPDATE paiements SET statut = ?, date_paiement = CURRENT_TIMESTAMP, commentaire = ? WHERE reference_transaction = ?'
+    ).bind(
+      statut,
+      `MaishaPay: status=${status}, desc=${description}, txRef=${transactionRefId}, opRef=${operatorRefId}`,
+      ref
+    ).run()
+
+    // Rediriger vers la page de paiement avec le résultat
+    if (statut === 'paye') {
+      return c.redirect(`/paiement?success=1&ref=${ref}`)
+    } else {
+      return c.redirect(`/paiement?error=paiement_echoue&ref=${ref}`)
+    }
+  } catch (err: any) {
+    return c.redirect('/paiement?error=erreur_serveur')
+  }
+})
+
+// Callback MaishaPay via POST (webhook)
+paiementRoutes.post('/callback', async (c) => {
+  try {
+    // Récupérer les paramètres depuis query string ou body
+    const ref = c.req.query('ref') || ''
+    let status = ''
+    let description = ''
+    let transactionRefId = ''
+    let operatorRefId = ''
+
+    try {
+      const body = await c.req.json()
+      status = body.status || ''
+      description = body.description || ''
+      transactionRefId = body.transactionRefId || ''
+      operatorRefId = body.operatorRefId || ''
+    } catch {
+      // Si pas de body JSON, essayer les query params
+      status = c.req.query('status') || ''
+      description = c.req.query('description') || ''
+      transactionRefId = c.req.query('transactionRefId') || ''
+      operatorRefId = c.req.query('operatorRefId') || ''
+    }
+
+    if (!ref) {
+      return c.json({ success: false, message: 'Reference manquante' }, 400)
+    }
+
+    let statut = 'echoue'
+    if (status === '202' || description.toLowerCase().includes('accepted')) {
+      statut = 'paye'
+    }
+
+    await c.env.DB.prepare(
+      'UPDATE paiements SET statut = ?, date_paiement = CURRENT_TIMESTAMP, commentaire = ? WHERE reference_transaction = ?'
+    ).bind(
+      statut,
+      `MaishaPay Callback: status=${status}, desc=${description}, txRef=${transactionRefId}, opRef=${operatorRefId}`,
+      ref
+    ).run()
+
+    return c.json({ success: true, statut })
+  } catch (err: any) {
+    return c.json({ success: false, message: err.message }, 500)
+  }
+})
+
+// Verifier le statut d'une transaction
 paiementRoutes.get('/statut/:transactionId', async (c) => {
   try {
     const transactionId = c.req.param('transactionId')
 
-    // Verifier en DB d'abord
     const paiement = await c.env.DB.prepare(
       'SELECT * FROM paiements WHERE reference_transaction = ?'
     ).bind(transactionId).first()
@@ -267,71 +223,7 @@ paiementRoutes.get('/statut/:transactionId', async (c) => {
       return c.json({ success: false, message: 'Transaction non trouvee' }, 404)
     }
 
-    // Si credentials M-Pesa disponibles, verifier aussi via API
-    const apiKey = c.env.MPESA_API_KEY
-    const publicKey = c.env.MPESA_PUBLIC_KEY
-    const serviceProviderCode = c.env.MPESA_SERVICE_PROVIDER_CODE
-
-    if (apiKey && publicKey && serviceProviderCode && (paiement as any).statut === 'en_attente') {
-      const sessionId = await getSessionId(apiKey, publicKey, false)
-      if (sessionId) {
-        const encryptedSession = await encryptApiKey(sessionId, publicKey)
-        const statusResponse = await fetch(
-          `${MPESA_BASE_URL}/openapi/ipg/v2/${MPESA_MARKET}/queryTransactionStatus/`,
-          {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${encryptedSession}`,
-              'Origin': '*'
-            },
-            body: JSON.stringify({
-              input_QueryReference: transactionId,
-              input_ServiceProviderCode: serviceProviderCode,
-              input_ThirdPartyConversationID: generateConversationId(),
-              input_Country: MPESA_COUNTRY
-            })
-          }
-        )
-        const statusData: any = await statusResponse.json()
-        if (statusData.output_ResponseCode === 'INS-0') {
-          await c.env.DB.prepare(
-            "UPDATE paiements SET statut = 'paye', date_paiement = CURRENT_TIMESTAMP WHERE reference_transaction = ?"
-          ).bind(transactionId).run()
-          return c.json({ success: true, statut: 'paye', transaction: paiement })
-        }
-      }
-    }
-
     return c.json({ success: true, statut: (paiement as any).statut, transaction: paiement })
-  } catch (err: any) {
-    return c.json({ success: false, message: err.message }, 500)
-  }
-})
-
-// Callback M-Pesa (webhook pour notifications asynchrones)
-paiementRoutes.post('/callback', async (c) => {
-  try {
-    const body = await c.req.json()
-
-    // M-Pesa OpenAPI callback format
-    const transactionId = body.input_ThirdPartyConversationID || body.ThirdPartyConversationID
-    const responseCode = body.output_ResponseCode || body.ResultCode
-
-    if (!transactionId) {
-      return c.json({ success: false, message: 'Transaction ID manquant' }, 400)
-    }
-
-    let statut = 'echoue'
-    if (responseCode === 'INS-0' || responseCode === '0') {
-      statut = 'paye'
-    }
-
-    await c.env.DB.prepare(
-      'UPDATE paiements SET statut = ?, date_paiement = CURRENT_TIMESTAMP, commentaire = ? WHERE reference_transaction = ?'
-    ).bind(statut, 'Callback M-Pesa: ' + JSON.stringify(body).slice(0, 200), transactionId).run()
-
-    return c.json({ success: true })
   } catch (err: any) {
     return c.json({ success: false, message: err.message }, 500)
   }
